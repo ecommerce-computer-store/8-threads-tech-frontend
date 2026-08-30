@@ -1,19 +1,23 @@
-import { useState, useEffect } from 'react'
+import React, { useState, useEffect } from 'react'
 import api from './api/axios'
 import './App.css'
 
+interface DemoPasswordResponse {
+  password: string
+}
+
 function App() {
-  const [demoPassword, setDemoPassword] = useState('loading...')
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
+  const [demoPassword, setDemoPassword] = useState<string>('loading...')
+  const [username, setUsername] = useState<string>('')
+  const [password, setPassword] = useState<string>('')
 
   useEffect(() => {
-    api.get('/api/demo/password')
+    api.get<DemoPasswordResponse>('/api/demo/password')
       .then(res => setDemoPassword(res.data.password))
       .catch(() => setDemoPassword('(backend offline)'))
   }, [])
 
-  const handleSubmit = (e) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     alert(`Submitted!\nUsername: ${username}\nPassword: ${password}`)
   }

@@ -1,11 +1,11 @@
 # E-commerce Computer Store - Frontend
 
-> WWW Course Project - React + Vite Single Page Application (SPA)
+> WWW Course Project - React + Vite + TypeScript Single Page Application (SPA)
 
-This is the frontend user interface for the E-commerce Computer Store project, separated into its own repository.
+This is the frontend user interface for the E-commerce Computer Store project, built with React and TypeScript, separated into its own repository.
 
 ## Repository Overview
-- **Framework**: React 19 + Vite
+- **Framework**: React 19 + Vite + TypeScript
 - **HTTP Client**: Axios (`axios`)
 - **Default Port**: `5173`
 - **Backend Service**: Spring Boot REST API (`http://localhost:8080`)
@@ -16,14 +16,16 @@ This is the frontend user interface for the E-commerce Computer Store project, s
 ecommerce-computer-store-frontend/
 ├── src/
 │   ├── api/
-│   │   └── axios.js       # Configured Axios instance for API communication
+│   │   └── axios.ts       # Configured Axios instance with TypeScript types
 │   ├── assets/            # Static media and image assets
-│   ├── App.jsx            # Core Application Component
+│   ├── App.tsx            # Core Application Component
 │   ├── App.css            # Component styles
-│   ├── main.jsx           # Entry point
-│   └── index.css          # Global styles
+│   ├── main.tsx           # Entry point
+│   ├── index.css          # Global styles
+│   └── vite-env.d.ts      # Vite client type declarations
 ├── index.html             # HTML entry template
-├── vite.config.js         # Vite configuration & API proxy settings
+├── tsconfig.json          # TypeScript compiler configuration
+├── vite.config.ts         # Vite configuration & API proxy settings
 ├── package.json           # Project dependencies & scripts
 └── README.md
 ```
@@ -45,12 +47,17 @@ npm run dev
 
 The frontend will be available at `http://localhost:5173`.
 
+### Type Checking
+```bash
+npm run type-check
+```
+
 ### Production Build
 ```bash
 npm run build
 ```
 
 ## Backend Communication & Proxy
-- API calls use the dedicated Axios client in `src/api/axios.js`.
-- During development, requests to `/api/*` are proxied to `http://localhost:8080` via Vite server proxy configuration (`vite.config.js`).
+- API calls use the dedicated Axios client in `src/api/axios.ts`.
+- During development, requests to `/api/*` are proxied to `http://localhost:8080` via Vite server proxy configuration (`vite.config.ts`).
 - Can also target custom backend URLs via `VITE_API_BASE_URL` environment variable.
