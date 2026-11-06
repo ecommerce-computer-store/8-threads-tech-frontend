@@ -1,0 +1,53 @@
+name: Auto Sync Groupmate Commits
+
+on:
+  schedule:
+    # Runs automatically every 30 minutes
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+    # Allows manual 1-click sync in GitHub Actions tab anytime
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Org Repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Fetch and Merge from Private Repo
+        env:
+          PAT: ${{ secrets.GROUPMATE_PAT }}
+        run: |
+          # Use PAT to authenticate against private repo
+          git remote add upstream "https://x-access-token:${PAT}@github.com/vietngxn/8ThreadsTech.git"
+          git fetch upstream main
+
+          # Check if there are new commits
+          BEHIND_COUNT=$(git rev-list HEAD..upstream/main --count)
+          if [ "$BEHIND_COUNT" -eq "0" ]; then
+            echo "Already up-to-date. No new commits found."
+            exit 0
+          fi
+
+          echo "Found $BEHIND_COUNT new commits. Merging..."
+          git merge upstream/main --allow-unrelated-histories -m "Auto-sync commits from groupmate" || true
+
+          # Guarantee backend compatibility (preserve Vite port 5173 and proxy)
+          rm -f vite.config.js eslint.config.js pnpm-lock.yaml netlify.toml .mcp.json
+          git checkout HEAD -- vite.config.ts tsconfig.json package.json
+
+          git add -A
+          git commit -m "Auto-sync: preserve backend compatibility" || true
+
+          # Push merged commits to org repo
+          git push origin main
