@@ -1,61 +1,64 @@
-import React, { useState, useEffect } from 'react'
-import api from './api/axios'
-import './App.css'
+import { Layout } from "./layouts/Layout";
+import CartPage from "./pages/CartPage";
+import CheckoutPage from "./pages/CheckoutPage";
+import ProductList from "./pages/ProductList";
+import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
+import OrderCompletePage from "./pages/OrderCompletePage";
+import ProfilePage from "./pages/ProfilePage";
+import OrdersPage from "./pages/OrdersPage";
+import OrderDetailPage from "./pages/OrderDetailPage";
+import AddressBookPage from "./pages/AddressBookPage";
+import ChangePasswordPage from "./pages/ChangePasswordPage";
+import TeamPage from "./pages/TeamPage";
+import LandingPage from "./pages/LandingPage";
+import ProductDetailPage from "./pages/ProductDetailPage";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminProductManagement from "./pages/admin/AdminProductManagement";
+import AdminCategoryManagement from "./pages/admin/AdminCategoryManagement";
+import AdminOrderManagement from "./pages/admin/AdminOrderManagement";
+import AdminCustomerManagement from "./pages/admin/AdminCustomerManagement";
 
-interface DemoPasswordResponse {
-  password: string
-}
+export default function App() {
+  const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
 
-function App() {
-  const [demoPassword, setDemoPassword] = useState<string>('loading...')
-  const [username, setUsername] = useState<string>('')
-  const [password, setPassword] = useState<string>('')
-
-  useEffect(() => {
-    api.get<DemoPasswordResponse>('/api/demo/password')
-      .then(res => setDemoPassword(res.data.password))
-      .catch(() => setDemoPassword('(backend offline)'))
-  }, [])
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    alert(`Submitted!\nUsername: ${username}\nPassword: ${password}`)
-  }
+  if (pathname === "/admin" || pathname === "/admin/dashboard") return <AdminDashboard />;
+  if (pathname === "/admin/products") return <AdminProductManagement />;
+  if (pathname === "/admin/categories") return <AdminCategoryManagement />;
+  if (pathname === "/admin/orders") return <AdminOrderManagement />;
+  if (pathname === "/admin/customers") return <AdminCustomerManagement />;
 
   return (
-    <div className="page">
-      <div className="card">
-        <h1 className="title">Sign In</h1>
-
-        <div className="field">
-          <label htmlFor="username">Username</label>
-          <input
-            id="username"
-            type="text"
-            placeholder="Enter username"
-            value={username}
-            onChange={e => setUsername(e.target.value)}
-          />
-        </div>
-
-        <div className="field">
-          <span className="demo-hint">
-            Password from backend: <code>{demoPassword}</code>
-          </span>
-          <label htmlFor="password">Password</label>
-          <input
-            id="password"
-            type="password"
-            placeholder="Enter password"
-            value={password}
-            onChange={e => setPassword(e.target.value)}
-          />
-        </div>
-
-        <button className="btn" onClick={handleSubmit}>Login</button>
-      </div>
-    </div>
-  )
+    <Layout>
+      {pathname === "/dang-ky" ? (
+        <RegisterPage />
+      ) : pathname === "/dang-nhap" ? (
+        <LoginPage />
+      ) : pathname === "/gio-hang" ? (
+        <CartPage />
+      ) : pathname === "/thanh-toan" ? (
+        <CheckoutPage />
+      ) : pathname === "/hoan-tat" ? (
+        <OrderCompletePage />
+      ) : pathname === "/ho-so" ? (
+        <ProfilePage />
+      ) : pathname === "/don-hang/chi-tiet" ? (
+        <OrderDetailPage />
+      ) : pathname === "/don-hang" ? (
+        <OrdersPage />
+      ) : pathname === "/so-dia-chi" ? (
+        <AddressBookPage />
+      ) : pathname === "/doi-mat-khau" ? (
+        <ChangePasswordPage />
+      ) : pathname === "/ve-8threads-team" ? (
+        <TeamPage />
+      ) : pathname === "/san-pham/chi-tiet" ? (
+        <ProductDetailPage />
+      ) : pathname === "/landing" ? (
+        <LandingPage />
+      ) : (
+        <ProductList />
+      )}
+    </Layout>
+  );
 }
-
-export default App

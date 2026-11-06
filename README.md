@@ -1,12 +1,13 @@
-# E-commerce Computer Store - Frontend
+# 8ThreadTech - E-commerce Computer Store Frontend
 
-> WWW Course Project - React + Vite + TypeScript Single Page Application (SPA)
+> WWW Course Project - React 19 + Vite + TypeScript Single Page Application (SPA)
 
-This is the frontend user interface for the E-commerce Computer Store project, built with React and TypeScript, separated into its own repository.
+This is the frontend user interface for the 8ThreadTech E-commerce Computer Store project, built with React and TypeScript, fully compatible with the Spring Boot backend service.
 
 ## Repository Overview
 - **Framework**: React 19 + Vite + TypeScript
-- **HTTP Client**: Axios (`axios`)
+- **Styling & Animations**: Modern CSS + GSAP (`gsap`, `@gsap/react`) + `@tabler/icons-react` + `@fontsource-variable/inter`
+- **HTTP Client**: Axios (`src/api/axios.ts`)
 - **Default Port**: `5173`
 - **Backend Service**: Spring Boot REST API (`http://localhost:8080`)
 
@@ -16,17 +17,37 @@ This is the frontend user interface for the E-commerce Computer Store project, b
 ecommerce-computer-store-frontend/
 ├── src/
 │   ├── api/
-│   │   └── axios.ts       # Configured Axios instance with TypeScript types
-│   ├── assets/            # Static media and image assets
-│   ├── App.tsx            # Core Application Component
-│   ├── App.css            # Component styles
-│   ├── main.tsx           # Entry point
-│   ├── index.css          # Global styles
-│   └── vite-env.d.ts      # Vite client type declarations
-├── index.html             # HTML entry template
-├── tsconfig.json          # TypeScript compiler configuration
-├── vite.config.ts         # Vite configuration & API proxy settings
-├── package.json           # Project dependencies & scripts
+│   │   └── axios.ts             # Configured Axios instance for Spring Boot backend
+│   ├── assets/                  # High-resolution product images, keyboards, branding assets
+│   ├── components/
+│   │   └── product-detail/      # Product detail section components (Hero, Purchase, Reviews, etc.)
+│   ├── hooks/                   # Custom animation and layout hooks (GSAP, Navbar, Parallax, etc.)
+│   ├── layouts/                 # Page layouts (Layout.jsx)
+│   ├── lib/                     # Libraries & GSAP configuration
+│   ├── pages/                   # Storefront & Account pages
+│   │   ├── admin/               # Admin pages (Dashboard, Products, Orders, Customers, Categories)
+│   │   ├── LandingPage.jsx      # Showcase landing page
+│   │   ├── ProductList.jsx      # Product listing with filters
+│   │   ├── ProductDetailPage.jsx# Product detail and customization
+│   │   ├── CartPage.jsx         # Shopping cart
+│   │   ├── CheckoutPage.jsx     # Checkout workflow
+│   │   ├── LoginPage.jsx        # Authentication (connected to backend API)
+│   │   ├── RegisterPage.jsx     # Account registration
+│   │   ├── OrdersPage.jsx       # Order history
+│   │   ├── OrderDetailPage.jsx  # Order details & tracking
+│   │   ├── ProfilePage.jsx      # User profile management
+│   │   ├── AddressBookPage.jsx  # Address book management
+│   │   ├── ChangePasswordPage.jsx # Password management
+│   │   └── TeamPage.jsx         # 8Threads team introduction
+│   ├── App.tsx                  # Core router & application layout
+│   ├── App.css                  # Global component & theme styles
+│   ├── index.css                # Base typography & layout
+│   ├── main.tsx                 # Application entry point
+│   └── vite-env.d.ts            # Vite client type declarations
+├── index.html                   # HTML entry template
+├── tsconfig.json                # TypeScript compiler configuration
+├── vite.config.ts               # Vite configuration & API proxy settings
+├── package.json                 # Project dependencies & scripts
 └── README.md
 ```
 
@@ -44,7 +65,6 @@ npm install
 ```bash
 npm run dev
 ```
-
 The frontend will be available at `http://localhost:5173`.
 
 ### Type Checking
@@ -58,6 +78,7 @@ npm run build
 ```
 
 ## Backend Communication & Proxy
-- API calls use the dedicated Axios client in `src/api/axios.ts`.
-- During development, requests to `/api/*` are proxied to `http://localhost:8080` via Vite server proxy configuration (`vite.config.ts`).
-- Can also target custom backend URLs via `VITE_API_BASE_URL` environment variable.
+- API requests use the configured Axios instance in `src/api/axios.ts`.
+- During development, requests to `/api/*` are proxied to `http://localhost:8080` via Vite's proxy configuration in `vite.config.ts`.
+- The backend port is `8080`, and CORS is configured for `http://localhost:5173`.
+- You can also target custom backend URLs using the `VITE_API_BASE_URL` environment variable.

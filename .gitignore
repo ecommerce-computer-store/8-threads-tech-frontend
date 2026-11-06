@@ -11,6 +11,7 @@ node_modules/
 dist/
 dist-ssr/
 build/
+.output/
 
 # Logs
 logs/
@@ -23,17 +24,20 @@ lerna-debug.log*
 
 # Environment files & Local configs
 .env
+.env.*
+!.env.example
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
+*.local
 
 # Testing & Coverage
 coverage/
 .nyc_output/
 
 # IDE & Editor files
-.vscode/
+.vscode/*
 !.vscode/extensions.json
 .idea/
 *.suo
@@ -41,4 +45,3 @@ coverage/
 *.njsproj
 *.sln
 *.sw?
-
