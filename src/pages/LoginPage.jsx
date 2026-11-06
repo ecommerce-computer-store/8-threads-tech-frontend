@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { useState, useEffect } from "react";
 import {
   IconArrowUpRight,
@@ -16,9 +17,14 @@ import keycap from "../assets/login-keycap.png";
 import switchImage from "../assets/login-switch.png";
 import orbit from "../assets/login-orbit.svg";
 import "./LoginPage.css";
+=======
+import { useState } from "react";
+import LoginHeader from "../components/login/LoginHeader";
+import LoginStage from "../components/login/LoginStage";
+import LoginForm from "../components/login/LoginForm";
+>>>>>>> upstream/main
 
 export default function LoginPage() {
-  const [showPassword, setShowPassword] = useState(false);
   const [notice, setNotice] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -39,6 +45,7 @@ export default function LoginPage() {
       });
   }, []);
 
+<<<<<<< HEAD
   const handleSubmit = (event) => {
     event.preventDefault();
     if (backendStatus === "online") {
@@ -212,6 +219,14 @@ export default function LoginPage() {
             <a href="/dang-ky">Đăng ký ngay <IconArrowUpRight size={13} /></a>
           </p>
         </section>
+=======
+  return (
+    <div className="login-page" data-node-id="3:565">
+      <LoginHeader />
+      <main className="login-main" data-node-id="3:584">
+        <LoginStage />
+        <LoginForm notice={notice} onNotice={setNotice} />
+>>>>>>> upstream/main
       </main>
     </div>
   );
