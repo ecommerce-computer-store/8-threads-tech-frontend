@@ -7,7 +7,6 @@ import SpaNavigationHandler from "./components/common/SpaNavigationHandler.jsx";
 import LandingPage from "./pages/LandingPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
-import OtpPage from "./pages/OtpPage.jsx";
 import ProductListPage from "./pages/ProductList.jsx";
 import ProductDetailPage from "./pages/ProductDetailPage.jsx";
 import CartPage from "./pages/CartPage.jsx";
@@ -26,6 +25,10 @@ import AdminProductManagement from "./pages/admin/AdminProductManagement.jsx";
 import AdminCategoryManagement from "./pages/admin/AdminCategoryManagement.jsx";
 import AdminOrderManagement from "./pages/admin/AdminOrderManagement.jsx";
 import AdminCustomerManagement from "./pages/admin/AdminCustomerManagement.jsx";
+import AdminPromotionManagement from "./pages/admin/AdminPromotionManagement.jsx";
+import AdminStatistics from "./pages/admin/AdminStatistics.jsx";
+import AdminJournal from "./pages/admin/AdminJournal.jsx";
+import AdminSettings from "./pages/admin/AdminSettings.jsx";
 
 export default function App() {
   return (
@@ -42,6 +45,10 @@ export default function App() {
         <Route path="/admin/categories" element={<AdminCategoryManagement />} />
         <Route path="/admin/orders" element={<AdminOrderManagement />} />
         <Route path="/admin/customers" element={<AdminCustomerManagement />} />
+        <Route path="/admin/promotions" element={<AdminPromotionManagement />} />
+        <Route path="/admin/statistics" element={<AdminStatistics />} />
+        <Route path="/admin/logs" element={<AdminJournal />} />
+        <Route path="/admin/settings" element={<AdminSettings />} />
 
         {/* === NHÓM CỬA HÀNG KHÁCH HÀNG (Bọc trong Storefront Layout) === */}
         <Route element={<Layout />}>
@@ -50,7 +57,11 @@ export default function App() {
 
           {/* Sản phẩm & Chi tiết */}
           <Route path="/ban-phim" element={<ProductListPage />} />
+          <Route path="/keycap" element={<ProductListPage />} />
+          <Route path="/phu-kien" element={<ProductListPage />} />
+
           <Route path="/san-pham" element={<ProductListPage />} />
+
           <Route path="/ban-phim/:id" element={<ProductDetailPage />} />
           <Route path="/san-pham/:id" element={<ProductDetailPage />} />
 
@@ -70,7 +81,6 @@ export default function App() {
           <Route path="/doi-mat-khau" element={<ChangePasswordPage />} />
           <Route path="/dang-nhap" element={<LoginPage />} />
           <Route path="/dang-ky" element={<RegisterPage />} />
-          <Route path="/xac-thuc-otp" element={<OtpPage />} />
 
           {/* Về chúng tôi */}
           <Route path="/ve-8threads-team" element={<TeamPage />} />

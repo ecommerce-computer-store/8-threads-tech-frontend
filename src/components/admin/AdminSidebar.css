@@ -1,0 +1,280 @@
+/* Admin Sidebar Component */
+.admin-sidebar {
+  position: sticky;
+  top: 0;
+  width: 224px;
+  min-width: 224px;
+  flex: 0 0 224px;
+  height: 100vh;
+  max-height: 100vh;
+  background: #0b0f14;
+  border-right: 1px solid #1e293b;
+  padding: 20px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: hidden;
+  z-index: 100;
+}
+
+.admin-sidebar h1,
+.admin-sidebar h2,
+.admin-sidebar p {
+  margin: 0;
+}
+
+.admin-sidebar .admin-brand {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 8px 20px;
+  white-space: nowrap;
+  font-size: 21px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: -0.7px;
+  color: #f5f5f2;
+  text-decoration: none;
+}
+
+.admin-sidebar .admin-brand img {
+  width: 37px;
+  height: 39px;
+  object-fit: contain;
+}
+
+.admin-sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 2px;
+}
+
+/* Custom scrollbar thanh mảnh cho phần danh sách menu khi màn hình thấp */
+.admin-sidebar nav::-webkit-scrollbar {
+  width: 4px;
+}
+
+.admin-sidebar nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.admin-sidebar nav::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 4px;
+}
+
+.admin-sidebar nav::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+.admin-sidebar .admin-nav-label {
+  display: block;
+  color: #929292;
+  font-size: 10px;
+  font-weight: 600;
+  margin: 0 8px 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  flex-shrink: 0;
+}
+
+.admin-sidebar .admin-nav-item {
+  height: 42px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #b0b0b0;
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.admin-sidebar .admin-nav-item svg {
+  color: #929292;
+  flex-shrink: 0;
+}
+
+.admin-sidebar .admin-nav-item:hover:not(.admin-nav-item-disabled) {
+  background: #141923;
+  color: #f5f5f2;
+}
+
+.admin-sidebar .admin-nav-item:hover:not(.admin-nav-item-disabled) svg {
+  color: #f5f5f2;
+}
+
+.admin-sidebar .admin-nav-item.active {
+  background: #f02b24;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.admin-sidebar .admin-nav-item.active svg {
+  color: #ffffff;
+}
+
+.admin-sidebar .admin-nav-item b {
+  margin-left: auto;
+  background: #f02b24;
+  color: #ffffff;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.admin-sidebar .admin-nav-item.active b {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.admin-sidebar .admin-nav-item-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.admin-sidebar-bottom {
+  margin-top: auto;
+  flex-shrink: 0;
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.admin-sidebar .admin-support {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #222a36;
+  border-radius: 8px;
+  background: #10141d;
+  color: #929292;
+  font-size: 13px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.admin-sidebar .admin-support:hover {
+  background: #171d2a;
+  color: #f5f5f2;
+  border-color: #313e52;
+}
+
+.admin-sidebar .admin-account {
+  border-top: 1px solid #1e293b;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 8px 0;
+  font-size: 13px;
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+
+.admin-sidebar .admin-avatar {
+  background: #f02b24;
+  color: #ffffff;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.admin-sidebar .admin-account strong,
+.admin-sidebar .admin-account small {
+  display: block;
+  font-weight: 500;
+}
+
+.admin-sidebar .admin-account strong {
+  color: #f5f5f2;
+}
+
+.admin-sidebar .admin-account small {
+  margin-top: 2px;
+  color: #929292;
+  font-size: 11px;
+}
+
+.admin-sidebar .admin-account > svg {
+  margin-left: auto;
+  color: #929292;
+}
+
+/* Responsive cho màn hình nhỏ */
+@media (max-width: 700px) {
+  .admin-sidebar {
+    position: static;
+    width: 100%;
+    min-width: 100%;
+    height: auto;
+    max-height: none;
+    min-height: 0;
+    flex: 0 0 auto;
+    padding: 12px 16px;
+    border-right: none;
+    border-bottom: 1px solid #1e293b;
+    overflow: visible;
+  }
+
+  .admin-sidebar .admin-brand {
+    margin: 0 0 12px;
+    font-size: 18px;
+  }
+
+  .admin-sidebar .admin-brand img {
+    width: 28px;
+    height: 28px;
+  }
+
+  .admin-sidebar nav {
+    overflow-x: auto;
+    overflow-y: hidden;
+    display: flex;
+    flex-direction: row;
+    gap: 6px;
+    padding-bottom: 4px;
+    max-height: none;
+  }
+
+  .admin-sidebar .admin-nav-label,
+  .admin-sidebar-bottom > :not(.admin-settings-link) {
+    display: none;
+  }
+
+  .admin-sidebar-bottom {
+    padding-top: 8px;
+  }
+
+  .admin-sidebar .admin-settings-link {
+    height: 38px;
+  }
+
+  .admin-sidebar .admin-nav-item {
+    flex: 0 0 auto;
+    margin: 0;
+    height: 38px;
+    padding: 0 12px;
+    gap: 8px;
+    font-size: 12px;
+  }
+}
