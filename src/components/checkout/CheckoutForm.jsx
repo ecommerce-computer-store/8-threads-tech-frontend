@@ -1,4 +1,5 @@
 import { IconArrowLeft, IconTruck, IconQrcode, IconCreditCard } from "@tabler/icons-react";
+import LocationPicker from "../common/LocationPicker";
 
 const formatPrice = (price) => `${Number(price || 0).toLocaleString("vi-VN")} ₫`;
 
@@ -39,6 +40,7 @@ function ChoiceCard({ name, value, selected, onChange, title, description, icon:
 export default function CheckoutForm({
   form,
   onFieldChange,
+  onLocationChange,
   addresses = [],
   selectedAddressId = "",
   onSelectAddress,
@@ -97,15 +99,15 @@ export default function CheckoutForm({
         }
       >
         <div className="checkout-field-grid">
-          <CheckoutField label="Tỉnh / Thành phố *">
-            <input {...bind("province")} autoComplete="address-level1" placeholder="Ví dụ: Thành phố Hồ Chí Minh" maxLength={120} required />
-          </CheckoutField>
-          <CheckoutField label="Quận / Huyện *">
-            <input {...bind("district")} autoComplete="address-level2" placeholder="Ví dụ: Thành phố Thủ Đức" maxLength={120} required />
-          </CheckoutField>
-          <CheckoutField label="Phường / Xã *">
-            <input {...bind("ward")} placeholder="Ví dụ: Phường Linh Trung" maxLength={120} required />
-          </CheckoutField>
+          <LocationPicker
+            idPrefix="checkout"
+            provinceCode={form.provinceCode}
+            wardCode={form.wardCode}
+            onChange={onLocationChange}
+            renderField={(label, control, key) => (
+              <CheckoutField label={label} key={key}>{control}</CheckoutField>
+            )}
+          />
           <CheckoutField label="Địa chỉ cụ thể *" className="checkout-field-wide">
             <input {...bind("addressLine")} autoComplete="street-address" placeholder="Số nhà, tên đường, tòa nhà / căn hộ" maxLength={255} required />
           </CheckoutField>

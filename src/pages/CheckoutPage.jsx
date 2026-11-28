@@ -15,9 +15,8 @@ const EMPTY_FORM = {
   customerName: "",
   customerPhone: "",
   customerEmail: "",
-  province: "",
-  district: "",
-  ward: "",
+  provinceCode: "",
+  wardCode: "",
   addressLine: "",
   customerNote: "",
 };
@@ -144,9 +143,9 @@ export default function CheckoutPage() {
       customerName: address.receiverName || current.customerName,
       customerPhone: address.receiverPhone || current.customerPhone,
       customerEmail: current.customerEmail || user?.email || "",
-      province: address.province || "",
-      district: address.district || "",
-      ward: address.ward || "",
+      // Địa chỉ cũ (trước sáp nhập) không có mã: để trống cho khách chọn lại
+      provinceCode: address.provinceCode || "",
+      wardCode: address.wardCode || "",
       addressLine: address.addressLine || "",
     }));
   }
@@ -163,9 +162,14 @@ export default function CheckoutPage() {
   const handleFieldChange = (name, value) => {
     setForm((current) => ({ ...current, [name]: value }));
     // Sửa tay thì không còn trùng với địa chỉ đã chọn
-    if (["province", "district", "ward", "addressLine"].includes(name)) {
+    if (name === "addressLine") {
       setSelectedAddressId("");
     }
+  };
+
+  const handleLocationChange = ({ provinceCode, wardCode }) => {
+    setForm((current) => ({ ...current, provinceCode, wardCode }));
+    setSelectedAddressId("");
   };
 
   const subtotal = useMemo(
@@ -239,9 +243,8 @@ export default function CheckoutPage() {
         customerName: form.customerName.trim(),
         customerEmail: form.customerEmail.trim(),
         customerPhone: form.customerPhone.trim(),
-        province: form.province.trim(),
-        district: form.district.trim(),
-        ward: form.ward.trim(),
+        provinceCode: form.provinceCode,
+        wardCode: form.wardCode,
         addressLine: form.addressLine.trim(),
         customerNote: form.customerNote.trim() || null,
         couponCode: appliedCoupon?.code || null,
@@ -302,6 +305,7 @@ export default function CheckoutPage() {
             <CheckoutForm
               form={form}
               onFieldChange={handleFieldChange}
+              onLocationChange={handleLocationChange}
               addresses={addresses}
               selectedAddressId={selectedAddressId}
               onSelectAddress={handleSelectAddress}
