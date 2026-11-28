@@ -10,13 +10,16 @@ import {
 import {
   IconArrowRight,
   IconLayoutDashboard,
+  IconPhotoOff,
   IconSearch,
   IconShoppingBag,
+  IconSparkles,
   IconUser,
   IconX,
 } from "@tabler/icons-react";
 
 import { useNavbar } from "../../hooks/useNavbar";
+import { useSemanticSearch } from "../../hooks/useSemanticSearch";
 import logo from "../../assets/thread-logo.png";
 import NoticeToast from "../product-detail/NoticeToast";
 import { authService } from "../../services/authService";
@@ -27,6 +30,7 @@ import { useCart } from "../../hooks/useCart";
 export default function Navbar({ quantity, onSearch }) {
   const navRef = useNavbar();
   const searchInputRef = useRef(null);
+  const searchBoxRef = useRef(null);
 
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -35,6 +39,7 @@ export default function Navbar({ quantity, onSearch }) {
   const [notice, setNotice] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
 
   const [isLoggedIn, setIsLoggedIn] = useState(() => Boolean(authService.getToken()));
   const [isAdmin, setIsAdmin] = useState(() => authService.isAdmin());
@@ -120,19 +125,70 @@ export default function Navbar({ quantity, onSearch }) {
     if (onSearch) {
       onSearch(query);
     } else {
-      navigate(`/ban-phim?q=${encodeURIComponent(query)}`);
+      navigate(`/ban-phim?q=${encodeURIComponent(query)}&che-do=ai`);
     }
 
     setSearchQuery("");
     setSearchOpen(false);
   };
 
-  // Tự động focus ô tìm kiếm
+  // Tự động focus ô tìm kiếm & đóng khi click ra ngoài
   useEffect(() => {
     if (searchOpen) {
       searchInputRef.current?.focus();
+    } else {
+      setDebouncedQuery("");
     }
   }, [searchOpen]);
+
+  useEffect(() => {
+    if (!searchOpen) return undefined;
+
+    const trimmed = searchQuery.trim();
+    if (trimmed.length < 2) {
+      setDebouncedQuery("");
+      return undefined;
+    }
+
+    const timer = setTimeout(() => {
+      setDebouncedQuery(trimmed);
+    }, 350);
+
+    return () => clearTimeout(timer);
+  }, [searchOpen, searchQuery]);
+
+  useEffect(() => {
+    if (!searchOpen) return undefined;
+
+    const handleOutsideClick = (event) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(event.target)) {
+        setSearchOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, [searchOpen]);
+
+  const {
+    products: semanticResults,
+    loading: semanticLoading,
+    error: semanticError,
+  } = useSemanticSearch(debouncedQuery, {
+    enabled: searchOpen && debouncedQuery.length >= 2,
+  });
+
+  const showDropdown = searchOpen && searchQuery.trim().length >= 2;
+  const isWaitingDebounce = searchQuery.trim() !== debouncedQuery;
+
+  const handleSelectProduct = (product) => {
+    const targetId = product.slug || product.numericId;
+    if (!targetId) return;
+    setSearchQuery("");
+    setDebouncedQuery("");
+    setSearchOpen(false);
+    navigate(`/san-pham/${targetId}`);
+  };
 
   return (
     <>
@@ -172,7 +228,7 @@ export default function Navbar({ quantity, onSearch }) {
         </nav>
 
         <div className="landing-tools">
-          <div className={`navbar-search${searchOpen ? " is-open" : ""}`}>
+          <div ref={searchBoxRef} className={`navbar-search${searchOpen ? " is-open" : ""}`}>
             <form
               className="navbar-search-form"
               role="search"
@@ -224,6 +280,64 @@ export default function Navbar({ quantity, onSearch }) {
                 <IconArrowRight size={18} />
               </button>
             </form>
+
+            {showDropdown && (
+              <div className="navbar-search-results" role="region" aria-label="Kết quả tìm kiếm gợi ý">
+
+                {semanticLoading || isWaitingDebounce ? (
+                  <p className="navbar-search-status">Đang tìm sản phẩm phù hợp...</p>
+                ) : semanticError ? (
+                  <p className="navbar-search-status is-error">
+                    Không thể tìm kiếm lúc này. Vui lòng thử lại.
+                  </p>
+                ) : semanticResults.length === 0 ? (
+                  <p className="navbar-search-status">Không tìm thấy sản phẩm phù hợp.</p>
+                ) : (
+                  <ul className="navbar-search-list">
+                    {semanticResults.map((product) => {
+                      const metaParts = [product.brandName, product.categoryName, product.variant]
+                        .filter(Boolean)
+                        .slice(0, 2);
+                      return (
+                        <li key={product.id}>
+                          <button
+                            type="button"
+                            className="navbar-search-item"
+                            onClick={() => handleSelectProduct(product)}
+                          >
+                            <span className="navbar-search-thumb">
+                              {product.image ? (
+                                <img src={product.image} alt={product.name} loading="lazy" />
+                              ) : (
+                                <IconPhotoOff size={16} stroke={1.6} />
+                              )}
+                            </span>
+                            <span className="navbar-search-meta">
+                              <strong>{product.name}</strong>
+                              {metaParts.length > 0 && <small>{metaParts.join(" · ")}</small>}
+                            </span>
+                            {product.price > 0 && (
+                              <span className="navbar-search-price">
+                                {Number(product.price).toLocaleString("vi-VN")} đ
+                              </span>
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+
+                <button
+                  type="button"
+                  className="navbar-search-all"
+                  onClick={submitSearch}
+                >
+                  <span>Xem tất cả kết quả cho “{searchQuery.trim()}”</span>
+                  <IconArrowRight size={14} />
+                </button>
+              </div>
+            )}
 
             <button
               type="button"
