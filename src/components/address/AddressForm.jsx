@@ -1,7 +1,16 @@
 import { useState, useEffect } from "react";
 import { IconArrowUpRight, IconX, IconCheck } from "@tabler/icons-react";
+import LocationPicker from "../common/LocationPicker";
 
-const emptyForm = { label: "Nhà riêng", recipient: "", phone: "", address: "", isDefault: false };
+const emptyForm = {
+  label: "Nhà riêng",
+  recipient: "",
+  phone: "",
+  provinceCode: "",
+  wardCode: "",
+  street: "",
+  isDefault: false,
+};
 
 export default function AddressForm({ address, onClose, onSave }) {
   const [form, setForm] = useState(address ? { ...address } : emptyForm);
@@ -50,6 +59,11 @@ export default function AddressForm({ address, onClose, onSave }) {
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (submitting) return;
+
+    if (!form.provinceCode || !form.wardCode) {
+      alert("Vui lòng chọn tỉnh/thành phố và phường/xã");
+      return;
+    }
 
     if (!form.phone || form.phone.length < 9) {
       alert("Vui lòng nhập số điện thoại hợp lệ (từ 9 đến 11 số)");
@@ -113,16 +127,35 @@ export default function AddressForm({ address, onClose, onSave }) {
               disabled={submitting}
             />
           </label>
+          {address?.legacy && (
+            <p className="address-legacy-note" role="note">
+              Địa chỉ cũ: {address.address}. Vui lòng chọn lại tỉnh/thành phố và phường/xã theo
+              địa giới mới sau sáp nhập.
+            </p>
+          )}
+          <LocationPicker
+            idPrefix="address"
+            provinceCode={form.provinceCode}
+            wardCode={form.wardCode}
+            disabled={submitting}
+            onChange={(next) => setForm((current) => ({ ...current, ...next }))}
+            renderField={(label, control, key) => (
+              <label className="address-form-field" key={key}>
+                {label}
+                {control}
+              </label>
+            )}
+          />
           <label className="address-form-field">
-            Địa chỉ giao hàng
-            <textarea
-              name="address"
-              value={form.address}
+            Số nhà, tên đường *
+            <input
+              name="street"
+              value={form.street}
               onChange={update}
-              rows="3"
               required
+              maxLength={255}
               autoComplete="street-address"
-              placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố"
+              placeholder="VD: 12 Nguyễn Huệ, tòa A, căn 1203"
               disabled={submitting}
             />
           </label>
