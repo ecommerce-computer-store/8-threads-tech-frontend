@@ -34,7 +34,12 @@ export default function AddressBookPage() {
         label: item.addressType || "Nhà riêng",
         recipient: item.receiverName,
         phone: item.receiverPhone,
-        address: item.fullAddress || item.addressLine,
+        address: item.fullAddress || item.addressLine, // hiển thị trong danh sách
+        street: item.addressLine || "",
+        provinceCode: item.provinceCode || "",
+        wardCode: item.wardCode || "",
+        // Địa chỉ tạo trước khi có địa giới mới: chưa có mã, phải chọn lại khi sửa
+        legacy: !item.provinceCode || !item.wardCode,
         isDefault: Boolean(item.isDefault),
       }));
       setAddresses(mapped);
@@ -57,7 +62,9 @@ export default function AddressBookPage() {
       receiverName: values.recipient,
       addressType: values.label,
       receiverPhone: values.phone,
-      addressLine: values.address,
+      provinceCode: values.provinceCode,
+      wardCode: values.wardCode,
+      addressLine: values.street,
       isDefault: values.isDefault,
     };
 

@@ -18,6 +18,7 @@ import { productService } from "../services/productService";
 import { useCart } from "../hooks/useCart";
 
 import { useProducts } from "../hooks/useProducts";
+import { useSemanticSearch } from "../hooks/useSemanticSearch";
 import {
   CATEGORY_MAP,
   SORT_CODES,
@@ -62,6 +63,7 @@ export default function ProductList() {
   const sort = sortFromSearchParams(searchParams);
   const page = Math.max(0, (parseInt(searchParams.get("trang"), 10) || 1) - 1);
   const urlQuery = searchParams.get("q") || "";
+  const semanticActive = searchParams.get("che-do") === "ai" && Boolean(urlQuery.trim());
 
   const [query, setQuery] = useState(urlQuery);
 
@@ -178,11 +180,28 @@ export default function ProductList() {
 
   // Backend xử lý tìm kiếm, lọc và phân trang
   const {
-    products,
-    loading,
-    error,
+    products: catalogProducts,
+    loading: catalogLoading,
+    error: catalogError,
     pageInfo,
-  } = useProducts(params);
+  } = useProducts(params, { enabled: !semanticActive });
+
+  // Tìm kiếm ngữ nghĩa AI từ thanh tìm kiếm Navbar (tối đa 5 sản phẩm còn hàng)
+  const {
+    products: semanticProducts,
+    loading: semanticLoading,
+    error: semanticError,
+  } = useSemanticSearch(urlQuery, {
+    maxPrice: filterParams.maxPrice ?? null,
+    enabled: semanticActive,
+  });
+
+  const products = semanticActive ? semanticProducts : catalogProducts;
+  const loading = semanticActive ? semanticLoading : catalogLoading;
+  const error = semanticActive ? semanticError : catalogError;
+  const visibleCount = semanticActive
+    ? semanticProducts.length
+    : pageInfo?.totalElements || 0;
 
   // Mỗi nhóm chỉ chọn một lựa chọn; bấm lại lựa chọn đang chọn thì bỏ chọn
   const toggleFilter = (label) => {
@@ -240,14 +259,19 @@ export default function ProductList() {
 
   // Trang hiện tại vượt quá số trang còn lại (ví dụ ?trang=99) thì về trang 1
   useEffect(() => {
-    if (!loading && !error && page > 0 && products.length === 0) {
+    if (!semanticActive && !loading && !error && page > 0 && products.length === 0) {
       updateUrl((next) => next.delete("trang"), { resetPage: false, replace: true });
     }
-  }, [loading, error, page, products.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [semanticActive, loading, error, page, products.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
 
   const handleAddToCart = async (product) => {
-    const variantId = product.defaultVariantId;
+    let variantId = product.defaultVariantId;
+
+    if (!variantId && (product.slug || product.numericId)) {
+      const detail = await productService.getProductBySlug(product.slug || product.numericId);
+      variantId = detail?.defaultVariantId || detail?.rawVariants?.[0]?.id;
+    }
 
     if (!variantId) {
       throw new Error("Sản phẩm chưa có biến thể mặc định");
@@ -262,8 +286,13 @@ export default function ProductList() {
         quantity={cartCount}
         onSearch={(q) => {
           updateUrl((next) => {
-            if (q.trim()) next.set("q", q.trim());
-            else next.delete("q");
+            if (q.trim()) {
+              next.set("q", q.trim());
+              next.set("che-do", "ai");
+            } else {
+              next.delete("q");
+              next.delete("che-do");
+            }
           });
           document.querySelector("#products")?.scrollIntoView({ behavior: "smooth" });
         }}
@@ -299,14 +328,25 @@ export default function ProductList() {
             <ProductListToolbar
               query={query}
               sort={sort}
-              visibleCount={pageInfo?.totalElements || 0}
-              loading={loading || childPending}
+              visibleCount={visibleCount}
+              loading={loading || (!semanticActive && childPending)}
               onQueryChange={handleQueryChange}
               onSortChange={handleSortChange}
             />
 
-            {loading || childPending ? (
-              <ProductListGridSkeleton count={PAGE_SIZE} />
+            {semanticActive && (
+              <div className="pl-semantic-banner" role="status">
+                <span>
+                  Kết quả tìm kiếm cho <strong>“{urlQuery.trim()}”</strong>
+                  {filterParams.maxPrice != null
+                    ? ` · Giá tối đa ${Number(filterParams.maxPrice).toLocaleString("vi-VN")} đ`
+                    : ""}
+                </span>
+              </div>
+            )}
+
+            {loading || (!semanticActive && childPending) ? (
+              <ProductListGridSkeleton count={semanticActive ? 5 : PAGE_SIZE} />
             ) : error ? (
               <div className="pl-error">
                 Không thể tải sản phẩm. Vui lòng thử lại.
@@ -318,7 +358,9 @@ export default function ProductList() {
                   onAddToCart={handleAddToCart}
                 />
 
-                <ProductListPagination pageInfo={pageInfo} onPageChange={handlePageChange} />
+                {!semanticActive && (
+                  <ProductListPagination pageInfo={pageInfo} onPageChange={handlePageChange} />
+                )}
               </>
             ) : (
               <ProductListEmpty onReset={resetFilters} />

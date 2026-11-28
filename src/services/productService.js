@@ -273,6 +273,60 @@ export const productService = {
   },
 
   /**
+   * Tìm kiếm ngữ nghĩa (Semantic Search via VectorDB)
+   * GET /api/products/semantic-search?query=...&maxPrice=...
+   * Trả tối đa 5 sản phẩm còn hàng, đang hoạt động
+   */
+  async semanticSearch({ query, maxPrice } = {}) {
+    const trimmedQuery = String(query ?? "").trim();
+    if (!trimmedQuery) {
+      return {
+        products: [],
+        message: "",
+        isLive: true,
+      };
+    }
+
+    try {
+      const params = { query: trimmedQuery };
+      if (maxPrice !== undefined && maxPrice !== null && maxPrice !== "") {
+        const numericMaxPrice = Number(maxPrice);
+        if (Number.isFinite(numericMaxPrice) && numericMaxPrice >= 0) {
+          params.maxPrice = numericMaxPrice;
+        }
+      }
+
+      const response = await api.get("/api/products/semantic-search", {
+        params,
+      });
+
+      const rawList = Array.isArray(response.data?.data)
+        ? response.data.data
+        : [];
+
+      const list = await hydrateMissingProductImages(rawList, {
+        imageField: "primaryImageUrl",
+        fetchDetail: (id) => api.get(`/api/products/${id}`),
+      });
+
+      return {
+        products: list.map(mapCardToFrontend).filter(Boolean),
+        message: response.data?.message || "Tìm kiếm ngữ nghĩa thành công",
+        isLive: true,
+      };
+    } catch (error) {
+      console.warn("Không thể tìm kiếm ngữ nghĩa:", error.message);
+
+      return {
+        products: [],
+        message: "",
+        isLive: false,
+        error: error.message,
+      };
+    }
+  },
+
+  /**
    * Chi tiết sản phẩm theo slug (hoặc id số)
    * Trả null nếu không tìm thấy hoặc có lỗi
    */
