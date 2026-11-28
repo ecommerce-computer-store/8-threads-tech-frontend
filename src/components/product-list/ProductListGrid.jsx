@@ -60,7 +60,7 @@ function ProductCard({ product, onAddToCart }) {
         <span className={`pl-badge ${product.badge === "MỚI RA MẮT" ? "is-new" : ""}`}>
           {product.badge}
         </span>
-        <small>8THREADS / KEYBOARDS</small>
+        <small>8THREADS</small>
       </div>
       <div className="pl-product-info">
         <div className="pl-product-title">
