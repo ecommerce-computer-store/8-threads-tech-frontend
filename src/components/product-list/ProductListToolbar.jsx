@@ -17,16 +17,6 @@ export default function ProductListToolbar({
       </p>
 
       <div className="pl-controls" data-node-id="3:845">
-        <label className="pl-search" htmlFor="product-search">
-          <IconSearch size={15} />
-
-          <input
-            id="product-search"
-            value={query}
-            onChange={(event) => onQueryChange(event.target.value)}
-            placeholder="Tìm bàn phím của bạn..."
-          />
-        </label>
 
         <label className="pl-sort" htmlFor="product-sort">
           <span className="sr-only">Sắp xếp sản phẩm</span>
