@@ -1,101 +1,322 @@
-import { useState } from 'react';
-import { IconLogout } from '@tabler/icons-react';
+import { useEffect, useRef, useState } from 'react';
+import { IconBrandTelegram, IconMail, IconPlus, IconTrash } from '@tabler/icons-react';
 import AdminSidebar from '../../components/admin/AdminSidebar.jsx';
 import { authService } from '../../services/authService.js';
+import { adminSettingsService } from '../../services/adminSettingsService.js';
 import './AdminSettings.css';
 
-const defaults = { orders: true, inventory: true, report: false };
 const storageKey = '8threadtech-admin-settings';
 
-function readSettings() {
+function createDefaultSettings() {
+  const adminEmail = authService.getCurrentUser()?.email || '';
+  return {
+    notifyNewOrders: true,
+    notifyLowStock: true,
+    lowStockThreshold: 5,
+    notifyDailyReport: false,
+    dailyReportTime: '22:00',
+    notifySuspiciousAudit: true,
+    recipients: [{ type: 'EMAIL', target: adminEmail, enabled: true }],
+  };
+}
+
+function normalizeSettings(raw) {
+  const defaults = createDefaultSettings();
+  if (!raw || typeof raw !== 'object') return defaults;
+  const recipients = Array.isArray(raw.recipients) && raw.recipients.length > 0
+    ? raw.recipients.map(r => ({
+        type: r?.type === 'TELEGRAM' ? 'TELEGRAM' : 'EMAIL',
+        target: typeof r?.target === 'string' ? r.target : '',
+        enabled: r?.enabled !== false,
+      }))
+    : defaults.recipients;
+
+  return {
+    notifyNewOrders: raw.notifyNewOrders ?? defaults.notifyNewOrders,
+    notifyLowStock: raw.notifyLowStock ?? defaults.notifyLowStock,
+    lowStockThreshold: Math.max(1, Number(raw.lowStockThreshold) || defaults.lowStockThreshold),
+    notifyDailyReport: raw.notifyDailyReport ?? defaults.notifyDailyReport,
+    dailyReportTime: /^\d{2}:\d{2}$/.test(raw.dailyReportTime || '') ? raw.dailyReportTime : defaults.dailyReportTime,
+    notifySuspiciousAudit: raw.notifySuspiciousAudit ?? defaults.notifySuspiciousAudit,
+    recipients,
+  };
+}
+
+function readLocalSettings() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
-    return saved && typeof saved === 'object' ? { ...defaults, ...saved } : defaults;
+    return normalizeSettings(saved);
   } catch {
-    return defaults;
+    return createDefaultSettings();
   }
 }
 
-const notifications = [
-  { key: 'orders', title: 'Đơn hàng mới', description: 'Gửi email khi có đơn hàng mới.', node: '216:437' },
-  { key: 'inventory', title: 'Cảnh báo tồn kho', description: 'Thông báo khi còn dưới 5 sản phẩm.', node: '216:443' },
-  { key: 'report', title: 'Báo cáo hằng ngày', description: 'Gửi tổng kết kinh doanh lúc 22:00.', node: '216:449' },
-];
-
 export default function AdminSettings() {
-  const [saved, setSaved] = useState(readSettings);
-  const [settings, setSettings] = useState(saved);
-  const [message, setMessage] = useState('');
+  const [settings, setSettings] = useState(readLocalSettings);
+  const [statusMessage, setStatusMessage] = useState('');
+  const [hydrated, setHydrated] = useState(false);
+  const saveTimerRef = useRef(null);
 
-  function change(key, value) {
-    setSettings(current => ({ ...current, [key]: value }));
-    setMessage('');
-  }
+  useEffect(() => {
+    let active = true;
+    adminSettingsService
+      .getSettings()
+      .then(data => {
+        if (!active || !data) return;
+        const normalized = normalizeSettings(data);
+        setSettings(normalized);
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(normalized));
+        } catch {
+          // ignore storage quota errors
+        }
+      })
+      .catch(() => {
+        // Fallback to localStorage if backend is unavailable
+      })
+      .finally(() => {
+        if (active) setHydrated(true);
+      });
 
-  function save(event) {
-    event.preventDefault();
+    return () => {
+      active = false;
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    };
+  }, []);
+
+  function persistSettings(nextSettings, immediate = false) {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(settings));
-      setSaved(settings);
-      setMessage('Đã lưu cài đặt trên trình duyệt này.');
+      localStorage.setItem(storageKey, JSON.stringify(nextSettings));
     } catch {
-      setMessage('Không thể lưu cài đặt trên trình duyệt này.');
+      // ignore storage quota errors
+    }
+
+    if (!hydrated) return;
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    setStatusMessage('Đang tự động lưu...');
+
+    const runSave = () => {
+      adminSettingsService
+        .updateSettings(nextSettings)
+        .then(() => {
+          setStatusMessage('Đã tự động lưu cài đặt.');
+        })
+        .catch(() => {
+          setStatusMessage('Đã lưu trên trình duyệt (chưa đồng bộ máy chủ).');
+        });
+    };
+
+    if (immediate) {
+      runSave();
+    } else {
+      saveTimerRef.current = setTimeout(runSave, 400);
     }
   }
 
-  return <div className="settings-dashboard" data-node-id="216:2">
-    <AdminSidebar />
-    <main className="settings-main" data-node-id="216:61">
-      <header className="settings-topbar" data-node-id="216:62"><span>8ThreadTech</span><span>/</span><strong>Cài đặt</strong></header>
-      <form className="settings-content" onSubmit={save} data-node-id="216:66">
-        <div className="settings-heading" data-node-id="216:347">
-          <div><h1>Cài đặt</h1><p>Tùy chỉnh thông báo và phiên đăng nhập của cửa hàng.</p></div>
-          <span>Chỉ dành cho quản trị viên</span>
-        </div>
-        <section className="settings-panel settings-notifications" data-node-id="216:354">
-          <h2>Thông báo</h2><p>Chọn những cập nhật bạn muốn nhận.</p>
-          <div className="settings-notification-list">{notifications.map(item => <div className="settings-notification" key={item.key} data-node-id={item.node}>
-            <div><strong>{item.title}</strong><p>{item.description}</p></div>
-            <button type="button" role="switch" aria-label={item.title} aria-checked={settings[item.key]} className={`settings-switch ${settings[item.key] ? 'on' : ''}`} onClick={() => change(item.key, !settings[item.key])}><span /></button>
-          </div>)}</div>
-        </section>
+  function updateSettings(updater, immediate = false) {
+    setSettings(current => {
+      const next = typeof updater === 'function' ? updater(current) : { ...current, ...updater };
+      persistSettings(next, immediate);
+      return next;
+    });
+  }
 
-        <section className="settings-panel settings-account-logout">
-          <h2>Tài khoản &amp; Phiên đăng nhập</h2>
-          <p>Quản lý phiên làm việc quản trị viên trên trình duyệt này.</p>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 0', borderTop: '1px solid var(--admin-border, #27272a)' }}>
+  function updateRecipient(index, patch, immediate = false) {
+    updateSettings(
+      current => ({
+        ...current,
+        recipients: current.recipients.map((item, idx) => (idx === index ? { ...item, ...patch } : item)),
+      }),
+      immediate
+    );
+  }
+
+  function addRecipient(type) {
+    updateSettings(
+      current => ({
+        ...current,
+        recipients: [...current.recipients, { type, target: '', enabled: true }],
+      }),
+      true
+    );
+  }
+
+  function removeRecipient(index) {
+    updateSettings(
+      current => ({
+        ...current,
+        recipients: current.recipients.filter((_, idx) => idx !== index),
+      }),
+      true
+    );
+  }
+
+  const notifications = [
+    {
+      key: 'notifyNewOrders',
+      title: 'Đơn hàng mới',
+      description: 'Gửi thông báo tới các kênh đã chọn khi có đơn hàng mới.',
+      node: '216:437',
+    },
+    {
+      key: 'notifyLowStock',
+      title: 'Cảnh báo tồn kho',
+      description: `Thông báo khi sản phẩm còn dưới ${settings.lowStockThreshold} sản phẩm.`,
+      node: '216:443',
+      extra: (
+        <label className="settings-inline-control">
+          <span>Ngưỡng cảnh báo</span>
+          <input
+            type="number"
+            min={1}
+            max={9999}
+            value={settings.lowStockThreshold}
+            onChange={e => {
+              const parsed = Math.max(1, Number.parseInt(e.target.value, 10) || 1);
+              updateSettings({ lowStockThreshold: parsed }, false);
+            }}
+            aria-label="Ngưỡng cảnh báo tồn kho"
+          />
+          <span>sản phẩm</span>
+        </label>
+      ),
+    },
+    {
+      key: 'notifyDailyReport',
+      title: 'Báo cáo hằng ngày',
+      description: `Gửi tổng kết kinh doanh lúc ${settings.dailyReportTime}.`,
+      node: '216:449',
+      extra: (
+        <label className="settings-inline-control">
+          <span>Giờ gửi</span>
+          <input
+            type="time"
+            value={settings.dailyReportTime}
+            onChange={e => updateSettings({ dailyReportTime: e.target.value || '22:00' }, true)}
+            aria-label="Giờ gửi báo cáo hằng ngày"
+          />
+        </label>
+      ),
+    },
+    {
+      key: 'notifySuspiciousAudit',
+      title: 'Cảnh báo nhật ký bất thường',
+      description: 'Gửi thông báo khi phát hiện hoạt động đáng ngờ trong nhật ký hệ thống.',
+      node: '216:455',
+    },
+  ];
+
+  return (
+    <div className="settings-dashboard" data-node-id="216:2">
+      <AdminSidebar />
+      <main className="settings-main" data-node-id="216:61">
+        <header className="settings-topbar" data-node-id="216:62">
+          <span>8ThreadTech</span>
+          <span>/</span>
+          <strong>Cài đặt</strong>
+        </header>
+        <div className="settings-content" data-node-id="216:66">
+          <div className="settings-heading" data-node-id="216:347">
             <div>
-              <strong>Đăng xuất tài khoản quản trị</strong>
-              <p style={{ margin: '4px 0 0', fontSize: 13, color: '#a1a1aa' }}>Kết thúc phiên đăng nhập và xóa token truy cập an toàn.</p>
+              <h1>Cài đặt</h1>
+              <p>Tùy chỉnh thông báo và kênh nhận cảnh báo của cửa hàng.</p>
             </div>
-            <button
-              type="button"
-              onClick={() => authService.logout("/dang-nhap")}
-              style={{
-                padding: '8px 16px',
-                borderRadius: 6,
-                background: '#ef4444',
-                color: '#fff',
-                border: 'none',
-                cursor: 'pointer',
-                fontWeight: 600,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-              }}
-            >
-              <IconLogout size={16} />
-              Đăng xuất
-            </button>
           </div>
-        </section>
-        <div className="settings-save-bar" data-node-id="216:357">
-          <div><strong>Cài đặt trên trình duyệt</strong><p>Bản xem trước, chưa áp dụng cho cửa hàng hoặc gửi thông báo.</p></div>
-          <div className="settings-actions"><button type="button" onClick={() => { setSettings(saved); setMessage('Đã hủy thay đổi.'); }}>Hủy thay đổi</button><button type="submit">Lưu thay đổi</button></div>
+
+          <section className="settings-panel settings-notifications" data-node-id="216:354">
+            <h2>Thông báo</h2>
+            <p>Chọn những cập nhật bạn muốn nhận. Mọi thay đổi được lưu tự động.</p>
+            <div className="settings-notification-list">
+              {notifications.map(item => (
+                <div className="settings-notification" key={item.key} data-node-id={item.node}>
+                  <div className="settings-notification-info">
+                    <strong>{item.title}</strong>
+                    <p>{item.description}</p>
+                    {item.extra ? <div className="settings-notification-extra">{item.extra}</div> : null}
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-label={item.title}
+                    aria-checked={settings[item.key]}
+                    className={`settings-switch ${settings[item.key] ? 'on' : ''}`}
+                    onClick={() => updateSettings({ [item.key]: !settings[item.key] }, true)}
+                  >
+                    <span />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="settings-panel settings-channels">
+            <div className="settings-channels-header">
+              <div>
+                <h2>Kênh nhận thông báo</h2>
+                <p>Mặc định sử dụng Email đăng nhập quản trị. Tích chọn vào ô bên cạnh để nhận thông báo tại địa chỉ đó (Telegram sẽ sớm hỗ trợ).</p>
+              </div>
+              <div className="settings-channel-add-actions">
+                <button type="button" className="settings-add-btn" onClick={() => addRecipient('EMAIL')}>
+                  <IconPlus size={14} />
+                  Thêm Email
+                </button>
+                <button type="button" className="settings-add-btn" onClick={() => addRecipient('TELEGRAM')}>
+                  <IconPlus size={14} />
+                  Thêm Telegram
+                </button>
+              </div>
+            </div>
+
+            <div className="settings-recipient-list">
+              {settings.recipients.map((recipient, index) => {
+                const isTelegram = recipient.type === 'TELEGRAM';
+                return (
+                  <div className="settings-recipient-row" key={`${recipient.type}-${index}`}>
+                    <input
+                      type="checkbox"
+                      className="settings-recipient-checkbox"
+                      checked={recipient.enabled}
+                      onChange={e => updateRecipient(index, { enabled: e.target.checked }, true)}
+                      aria-label={`Bật nhận thông báo cho ${isTelegram ? 'Telegram' : 'Email'} #${index + 1}`}
+                    />
+                    <span className={`settings-channel-badge ${isTelegram ? 'telegram' : 'email'}`}>
+                      {isTelegram ? <IconBrandTelegram size={14} /> : <IconMail size={14} />}
+                      {isTelegram ? 'Telegram' : 'Email'}
+                    </span>
+                    <input
+                      type={isTelegram ? 'text' : 'email'}
+                      className="settings-recipient-input"
+                      value={recipient.target}
+                      placeholder={isTelegram ? '@username hoặc Chat ID (sắp hỗ trợ)' : 'example@gmail.com'}
+                      onChange={e => updateRecipient(index, { target: e.target.value }, false)}
+                      aria-label={isTelegram ? `Telegram #${index + 1}` : `Email #${index + 1}`}
+                    />
+                    {index > 0 ? (
+                      <button
+                        type="button"
+                        className="settings-delete-btn"
+                        onClick={() => removeRecipient(index)}
+                        aria-label={`Xóa kênh nhận #${index + 1}`}
+                        title="Xóa"
+                      >
+                        <IconTrash size={15} />
+                      </button>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          <div className="settings-footer" data-node-id="216:358">
+            <span>8ThreadTech · Cài đặt hệ thống</span>
+            <span>Tự động lưu thay đổi</span>
+          </div>
+          <div className="settings-feedback" role="status" aria-live="polite">
+            {statusMessage}
+          </div>
         </div>
-        <div className="settings-footer" data-node-id="216:358"><span>8ThreadTech · Cài đặt hệ thống</span><span>Thiết lập được lưu trên trình duyệt này.</span></div>
-        <div className="settings-feedback" role="status" aria-live="polite">{message}</div>
-      </form>
-    </main>
-  </div>;
+      </main>
+    </div>
+  );
 }
