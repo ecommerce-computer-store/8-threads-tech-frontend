@@ -33,8 +33,8 @@ const METHOD_LABELS = { COD: 'Thu hộ khi nhận (COD)', BANK_TRANSFER: 'Chuy�
 function StatusBadge({ value }) {
   const up = String(value || '').toUpperCase();
   const isSuccess = ['DELIVERED', 'PAID', 'REFUNDED', 'CONFIRMED'].includes(up);
-  const isInfo    = ['SHIPPING', 'PENDING_PAYMENT', 'REFUND_PENDING'].includes(up);
-  const isDanger  = ['CANCELLED'].includes(up);
+  const isInfo = ['SHIPPING', 'PENDING_PAYMENT', 'REFUND_PENDING'].includes(up);
+  const isDanger = ['CANCELLED'].includes(up);
   const cls = isSuccess ? 'success' : isInfo ? 'info' : isDanger ? 'danger' : 'pending';
   const label = ORDER_STATUS_LABELS[up] || PAYMENT_STATUS_LABELS[up] || value;
   return <span className={`om-badge ${cls}`}><i />{label}</span>;
@@ -350,13 +350,13 @@ function OrderDialog({ orderCode, onClose, onUpdated }) {
 /* ─────────────────────────── Tabs config ────────────────────── */
 
 const STATUS_TABS = [
-  { key: 'all',             label: 'Tất cả' },
+  { key: 'all', label: 'Tất cả' },
   { key: 'PENDING_PAYMENT', label: 'Chờ thanh toán' },
-  { key: 'PENDING',         label: 'Chờ xác nhận' },
-  { key: 'CONFIRMED',       label: 'Đã xác nhận' },
-  { key: 'SHIPPING',        label: 'Đang giao' },
-  { key: 'DELIVERED',       label: 'Đã giao' },
-  { key: 'CANCELLED',       label: 'Đã hủy' },
+  { key: 'PENDING', label: 'Chờ xác nhận' },
+  { key: 'CONFIRMED', label: 'Đã xác nhận' },
+  { key: 'SHIPPING', label: 'Đang giao' },
+  { key: 'DELIVERED', label: 'Đã giao' },
+  { key: 'CANCELLED', label: 'Đã hủy' },
 ];
 
 const PAGE_SIZE = 10;
@@ -364,21 +364,22 @@ const PAGE_SIZE = 10;
 /* ─────────────────────────── Main page ─────────────────────── */
 
 export default function AdminOrderManagement() {
-  const [orders, setOrders]           = useState([]);
+  const [orders, setOrders] = useState([]);
   const [totalElements, setTotalElements] = useState(0);
-  const [totalPages, setTotalPages]   = useState(1);
-  const [pageNumber, setPageNumber]   = useState(0);
-  const [loading, setLoading]         = useState(false);
-  const [fetchError, setFetchError]   = useState('');
+  const [totalPages, setTotalPages] = useState(1);
+  const [pageNumber, setPageNumber] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [fetchError, setFetchError] = useState('');
 
-  const [query, setQuery]       = useState('');
+  const [query, setQuery] = useState('');
   const [activeTab, setActiveTab] = useState('all');
-  const [sort, setSort]         = useState('newest');
+  const [sort, setSort] = useState('newest');
 
   const [selectedOrder, setSelectedOrder] = useState(null);
-  const [selectedIds, setSelectedIds]     = useState([]);
-  const [notice, setNotice]               = useState('');
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [notice, setNotice] = useState('');
 
+  const [needResolveCount, setNeedResolveCount] = useState(0);
   const debounceRef = useRef(null);
 
   /* ── fetch ── */
@@ -386,7 +387,7 @@ export default function AdminOrderManagement() {
     setLoading(true);
     setFetchError('');
     try {
-      const sortBy        = sortOpt === 'amount_desc' ? 'totalAmount' : 'createdAt';
+      const sortBy = sortOpt === 'amount_desc' ? 'totalAmount' : 'createdAt';
       const sortDirection = sortOpt === 'oldest' || sortOpt === 'amount_asc' ? 'asc' : 'desc';
 
       const result = await adminOrderService.getOrders({
@@ -417,7 +418,7 @@ export default function AdminOrderManagement() {
       fetchOrders(0, query, activeTab, sort);
     }, query ? 350 : 0);
     return () => clearTimeout(debounceRef.current);
-  }, [query, activeTab, sort, fetchOrders]);
+  }, [query, activeTab, sort, fetchOrders, needResolveCount]);
 
   /* pagination */
   const goToPage = (p) => {
@@ -474,6 +475,11 @@ export default function AdminOrderManagement() {
     return [...visible].sort((a, b) => a - b);
   };
 
+  const formatMoney = (value) => `${Math.round(Number(value) || 0).toLocaleString('vi-VN')} ₫`;
+
+  const totalPaid = orders
+    .filter((order) => order.paymentStatus === "PAID")
+    .reduce((sum, order) => sum + order.totalAmount, 0);
   return (
     <div className="om-dashboard">
       <AdminSidebar />
@@ -496,9 +502,9 @@ export default function AdminOrderManagement() {
             <div className="om-stats">
               {[
                 { label: 'Tổng đơn', value: totalElements, note: 'Theo bộ lọc hiện tại', Icon: IconShoppingBag },
-                { label: 'Chờ xác nhận', value: '—', note: 'Cần xử lý sớm', Icon: IconClockHour3, alert: true },
-                { label: 'Đang giao', value: '—', note: 'Đã bàn giao vận chuyển', Icon: IconTruck },
-                { label: 'Doanh thu', value: '—', note: 'Từ đơn đã thanh toán', Icon: IconWallet },
+                { label: 'Chờ xác nhận', value: orders.filter((item) => item.status === "PENDING").length, note: 'Cần xử lý sớm', Icon: IconClockHour3, alert: true },
+                { label: 'Đang giao', value: orders.filter((item) => item.status === "SHIPPING").length, note: 'Đã bàn giao vận chuyển', Icon: IconTruck },
+                { label: 'Doanh thu', value: formatMoney(totalPaid), note: 'Từ đơn đã thanh toán', Icon: IconWallet },
               ].map(({ label, value, note, Icon, alert }) => (
                 <article className="om-stat" key={label}>
                   <div className="om-stat-label"><span>{label}</span><Icon size={17} stroke={1.5} /></div>
@@ -524,7 +530,6 @@ export default function AdminOrderManagement() {
                   {label}
                 </button>
               ))}
-              <span className="om-column-label"><IconColumns3 size={14} />Tùy chỉnh cột</span>
             </div>
 
             {/* Filters */}
