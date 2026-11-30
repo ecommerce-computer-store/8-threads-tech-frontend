@@ -15,6 +15,7 @@ export default function LoginForm({ notice, onNotice }) {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [unverifiedEmail, setUnverifiedEmail] = useState("");
+  const [lockInfo, setLockInfo] = useState(null); // { reason, supportEmail }
 
   const navigate = useNavigate();
 
@@ -50,6 +51,15 @@ export default function LoginForm({ notice, onNotice }) {
     }
   }, [navigate]);
 
+  // Lỗi 403 có data.code = ACCOUNT_LOCKED thì hiện hộp lý do khóa
+  const showLockedIfAny = (err) => {
+    const data = err.response?.data?.data;
+    if (data?.code !== "ACCOUNT_LOCKED") return false;
+    setLockInfo({ reason: data.reason, supportEmail: data.supportEmail });
+    onNotice("");
+    return true;
+  };
+
   // Đăng nhập bằng email và mật khẩu
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -60,6 +70,7 @@ export default function LoginForm({ notice, onNotice }) {
 
     setIsLoading(true);
     onNotice("");
+    setLockInfo(null);
     setUnverifiedEmail("");
 
     try {
@@ -76,6 +87,7 @@ export default function LoginForm({ notice, onNotice }) {
         navigateByRole(user);
       }, 800);
     } catch (err) {
+      if (showLockedIfAny(err)) return;
       const msg =
         err.message || "Đăng nhập thất bại. Vui lòng thử lại.";
 
@@ -104,6 +116,7 @@ export default function LoginForm({ notice, onNotice }) {
 
     setIsLoading(true);
     onNotice("");
+    setLockInfo(null);
 
     try {
       const response = await authService.googleLogin(idToken);
@@ -118,6 +131,7 @@ export default function LoginForm({ notice, onNotice }) {
         navigateByRole(user);
       }, 800);
     } catch (err) {
+      if (showLockedIfAny(err)) return;
       console.error("[Google] Lỗi đăng nhập:", err);
       console.error("[Google] Response lỗi:", err.response?.data);
 
@@ -248,6 +262,20 @@ export default function LoginForm({ notice, onNotice }) {
         >
           {notice}
         </p>
+        {lockInfo && (
+          <div className="login-locked" role="alert">
+            <strong>Tài khoản của bạn đã bị khóa</strong>
+            <p>
+              Lý do: {lockInfo.reason || "Không có lý do cụ thể."}
+            </p>
+            <small>
+              Nếu bạn cho rằng đây là nhầm lẫn, vui lòng liên hệ{" "}
+              <a href={`mailto:${lockInfo.supportEmail}?subject=Yêu cầu mở khóa tài khoản`}>
+                {lockInfo.supportEmail}
+              </a>
+            </small>
+          </div>
+        )}
 
         {unverifiedEmail && (
           <div style={{ marginTop: 12 }}>

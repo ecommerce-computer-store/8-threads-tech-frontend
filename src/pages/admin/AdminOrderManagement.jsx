@@ -267,7 +267,6 @@ function OrderDialog({ orderCode, onClose, onUpdated }) {
                 <p className="om-section-label">Địa chỉ giao hàng</p>
                 <div className="om-info-rows">
                   <div className="om-info-row"><span>Địa chỉ</span><strong>{order.addressLine || '—'}</strong></div>
-                  <div className="om-info-row"><span>Phường / Xã</span><strong>{order.ward || '—'}</strong></div>
                   <div className="om-info-row"><span>Quận / Huyện</span><strong>{order.district || '—'}</strong></div>
                   <div className="om-info-row"><span>Tỉnh / Thành phố</span><strong>{order.province || '—'}</strong></div>
                   {order.customerNote && (
