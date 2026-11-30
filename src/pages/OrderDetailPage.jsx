@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import Navbar from "../components/common/Navbar";
-import CartFooter from "../components/cart/CartFooter";
+import Footer from "../components/landing/Footer";
 import OrderDetailIntro from "../components/order/OrderDetailIntro";
 import OrderDetailMain from "../components/order/OrderDetailMain";
 import { userService } from "../services/userService";
@@ -96,7 +96,7 @@ export default function OrderDetailPage() {
         )}
       </main>
 
-      <CartFooter />
+      <Footer />
     </div>
   );
 }

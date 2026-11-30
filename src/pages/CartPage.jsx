@@ -5,7 +5,7 @@ import Navbar from "../components/common/Navbar";
 import CartIntro from "../components/cart/CartIntro";
 import CartList from "../components/cart/CartList";
 import CartSummary from "../components/cart/CartSummary";
-import CartFooter from "../components/cart/CartFooter";
+import Footer from "../components/landing/Footer";
 
 import { useCart } from "../hooks/useCart";
 
@@ -153,7 +153,7 @@ export default function CartPage() {
         </section>
       </main>
 
-      <CartFooter />
+      <Footer />
     </div>
   );
 }

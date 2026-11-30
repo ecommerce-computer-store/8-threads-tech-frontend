@@ -4,7 +4,7 @@ import Navbar from "../components/common/Navbar";
 import HeroSection from "../components/product-detail/HeroSection";
 import PurchaseSection from "../components/product-detail/PurchaseSection";
 import ReviewsSection from "../components/product-detail/ReviewsSection";
-import PageFooter from "../components/product-detail/PageFooter";
+import Footer from "../components/landing/Footer";
 import NoticeToast from "../components/product-detail/NoticeToast";
 import { productService } from "../services/productService";
 
@@ -55,7 +55,7 @@ export default function ProductDetailPage() {
       <HeroSection product={product} color={color} onColorChange={setColor} colors={activeColors} />
       <PurchaseSection product={product} color={color} onColorChange={setColor} colors={activeColors} onComingSoon={comingSoon} onNotice={setNotice} />
       <ReviewsSection product={product} onComingSoon={comingSoon} />
-      <PageFooter />
+      <Footer />
       <NoticeToast message={notice} onClose={() => setNotice("")} />
     </main>
   );

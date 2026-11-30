@@ -9,7 +9,7 @@ import ProductListToolbar from "../components/product-list/ProductListToolbar";
 import ProductListGrid from "../components/product-list/ProductListGrid";
 import ProductListEmpty from "../components/product-list/ProductListEmpty";
 import ProductListPagination from "../components/product-list/ProductListPagination";
-import ProductListFooter from "../components/product-list/ProductListFooter";
+import Footer from "../components/landing/Footer";
 import ProductListGridSkeleton from "../components/product-list/ProductListGridSkeleton";
 
 import { categoryService } from "../services/categoryService";
@@ -369,7 +369,7 @@ export default function ProductList() {
         </section>
       </main>
 
-      <ProductListFooter />
+      <Footer />
     </div>
   );
 }

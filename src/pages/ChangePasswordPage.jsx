@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../components/common/Navbar";
-import CartFooter from "../components/cart/CartFooter";
+import Footer from "../components/landing/Footer";
 import { IconChevronRight } from "@tabler/icons-react";
 import ProfileSidebar from "../components/profile/ProfileSidebar";
 import ChangePasswordForm from "../components/profile/ChangePasswordForm";
@@ -139,7 +139,7 @@ export default function ChangePasswordPage() {
         </section>
       </main>
 
-      <CartFooter />
+      <Footer />
     </div>
   );
 }

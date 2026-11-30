@@ -449,7 +449,6 @@ export default function AdminCustomerManagement() {
               <button role="tab" aria-selected={activeTab === 'locked'} className={activeTab === 'locked' ? 'selected' : ''} onClick={() => handleTabChange('locked')}>
                 Đã khóa<span>{statsData.lockedCustomers.toLocaleString('vi-VN')}</span>
               </button>
-              <span className="cm-column-label"><IconColumns3 size={14} />Tùy chỉnh cột</span>
             </div>
 
             {/* Filters */}

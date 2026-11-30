@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import Navbar from "../components/common/Navbar";
-import CartFooter from "../components/cart/CartFooter";
+import Footer from "../components/landing/Footer";
 import OrdersHeader from "../components/orders/OrdersHeader";
 import OrdersList from "../components/orders/OrdersList";
 import thread75Image from "../assets/list-thread-75.png";
@@ -374,7 +374,7 @@ export default function OrdersPage() {
         </section>
       </main>
 
-      <CartFooter />
+      <Footer />
     </div>
   );
 }
