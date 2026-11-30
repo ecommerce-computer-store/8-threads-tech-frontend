@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import Navbar from "../components/common/Navbar";
-import CartFooter from "../components/cart/CartFooter";
+import Footer from "../components/landing/Footer";
 import CheckoutIntro from "../components/checkout/CheckoutIntro";
 import CheckoutForm from "../components/checkout/CheckoutForm";
 import CheckoutSummary from "../components/checkout/CheckoutSummary";
@@ -340,7 +340,7 @@ export default function CheckoutPage() {
         )}
       </main>
 
-      <CartFooter />
+      <Footer />
     </div>
   );
 }

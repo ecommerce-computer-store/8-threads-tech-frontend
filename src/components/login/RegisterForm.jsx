@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { IconArrowUpRight, IconEye, IconEyeOff, IconLock, IconMail, IconUser } from "@tabler/icons-react";
 import { authService } from "../../services/authService";
 
@@ -7,6 +7,7 @@ export default function RegisterForm({ notice, onNotice }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [agreedTerms, setAgreedTerms] = useState(false);
   const navigate = useNavigate();
 
   const handleSubmit = async (event) => {
@@ -24,6 +25,11 @@ export default function RegisterForm({ notice, onNotice }) {
 
     if (password.length < 8) {
       onNotice("Mật khẩu phải có ít nhất 8 ký tự.");
+      return;
+    }
+
+    if (!agreedTerms) {
+      onNotice("Vui lòng đồng ý với Điều khoản sử dụng và Chính sách bảo mật trước khi đăng ký.");
       return;
     }
 
@@ -144,7 +150,28 @@ export default function RegisterForm({ notice, onNotice }) {
           <span data-node-id="3:695">{isLoading ? "ĐANG TẠO TÀI KHOẢN..." : "ĐĂNG KÍ"}</span>
           <IconArrowUpRight size={19} data-node-id="3:696" />
         </button>
-        
+
+        {/* Checkbox đồng ý điều khoản */}
+        <label className="register-terms-label">
+          <input
+            type="checkbox"
+            className="register-terms-check"
+            checked={agreedTerms}
+            onChange={(e) => setAgreedTerms(e.target.checked)}
+          />
+          <span>
+            Tôi đã đọc và đồng ý với{' '}
+            <Link to="/chinh-sach/dieu-khoan-su-dung" target="_blank" rel="noopener noreferrer" className="register-terms-link" onClick={(e) => e.stopPropagation()}>
+              Điều khoản sử dụng
+            </Link>
+            {' '}và{' '}
+            <Link to="/chinh-sach/chinh-sach-bao-mat" target="_blank" rel="noopener noreferrer" className="register-terms-link" onClick={(e) => e.stopPropagation()}>
+              Chính sách bảo mật
+            </Link>
+            {' '}của 8ThreadTech
+          </span>
+        </label>
+
         {notice && <p className="register-notice" role="status" aria-live="polite">{notice}</p>}
       </form>
       

@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { IconChevronRight } from "@tabler/icons-react";
 import Navbar from "../components/common/Navbar";
-import CartFooter from "../components/cart/CartFooter";
+import Footer from "../components/landing/Footer";
 import ProfileSidebar from "../components/profile/ProfileSidebar";
 import ProfileForm from "../components/profile/ProfileForm";
 import ProfileSupporting from "../components/profile/ProfileSupporting";
@@ -133,7 +133,7 @@ export default function ProfilePage() {
         </section>
       </main>
       
-      <CartFooter />
+      <Footer />
       <NoticeToast message={notice} onClose={() => setNotice("")} />
     </div>
   );

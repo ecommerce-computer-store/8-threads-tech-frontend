@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { IconChevronRight } from "@tabler/icons-react";
 import Navbar from "../components/common/Navbar";
-import CartFooter from "../components/cart/CartFooter";
+import Footer from "../components/landing/Footer";
 import AddressSidebar from "../components/address/AddressSidebar";
 import AddressPanel from "../components/address/AddressPanel";
 import AddressForm from "../components/address/AddressForm";
@@ -164,7 +164,7 @@ export default function AddressBookPage() {
         </section>
       </main>
       
-      <CartFooter />
+      <Footer />
       
       {(isAdding || editingAddress) && (
         <AddressForm
