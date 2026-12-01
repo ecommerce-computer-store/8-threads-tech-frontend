@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   IconArrowLeft,
   IconArrowUpRight,
@@ -17,6 +17,8 @@ import thread75 from "../../assets/list-thread-75.png";
 import { authService } from "../../services/authService";
 import CancelReasonForm from "./CancelReasonForm";
 import ReviewModal from "../orders/ReviewModal";
+import AfterSalesItemInfo from "./AfterSalesItemInfo";
+import { afterSalesService } from "../../services/afterSalesService";
 
 const orderSteps = ["Đã tiếp nhận", "Chờ xác nhận", "Đã xác nhận", "Đang giao hàng", "Đã giao hàng"];
 const formatPrice = (price) => `${Number(price || 0).toLocaleString("vi-VN")} ₫`;
@@ -141,6 +143,26 @@ export default function OrderDetailMain({ order, onCancel, onReloadOrder }) {
   const [reviewedItemIds, setReviewedItemIds] = useState([]);
   const [reviewNotice, setReviewNotice] = useState("");
 
+  // Hậu mãi: { [orderItemId]: eligibility }
+  const [afterSales, setAfterSales] = useState({});
+
+  useEffect(() => {
+    if (!order?.orderCode || order.status !== "DELIVERED") return undefined;
+    let alive = true;
+    afterSalesService
+      .getEligibility(order.orderCode)
+      .then((list) => {
+        if (!alive) return;
+        setAfterSales(Object.fromEntries(list.map((e) => [e.orderItemId, e])));
+      })
+      .catch(() => {
+        // Không tải được thì chỉ ẩn phần hậu mãi, không chặn trang đơn hàng
+      });
+    return () => {
+      alive = false;
+    };
+  }, [order?.orderCode, order?.status]);
+
   if (!order) {
     return (
       <div className="order-detail-layout" data-node-id="15:1270">
@@ -238,9 +260,9 @@ export default function OrderDetailMain({ order, onCancel, onReloadOrder }) {
             {items.map((product) => {
               const isReviewed = Boolean(
                 product.reviewed ||
-                  product.isReviewed ||
-                  product.reviewId ||
-                  reviewedItemIds.includes(product.id)
+                product.isReviewed ||
+                product.reviewId ||
+                reviewedItemIds.includes(product.id)
               );
               const canReview =
                 effectiveStatus === "DELIVERED" &&
@@ -281,6 +303,9 @@ export default function OrderDetailMain({ order, onCancel, onReloadOrder }) {
                           )
                         )}
                       </div>
+                    )}
+                    {effectiveStatus === "DELIVERED" && (
+                      <AfterSalesItemInfo eligibility={afterSales[product.id]} />
                     )}
                   </div>
                   <div className="order-detail-quantity">

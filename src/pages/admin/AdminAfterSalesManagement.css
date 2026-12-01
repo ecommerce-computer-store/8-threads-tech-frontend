@@ -1,0 +1,58 @@
+/* Trang Hậu mãi (đổi trả, bảo hành).
+   Giao diện chung (sidebar, bảng, tab, bộ lọc, badge, dialog, toast) lấy từ AdminOrderManagement.css.
+   Mọi rule ở đây bắt đầu bằng .asm-page để không đè lên trang Đơn hàng. */
+
+/* Mô tả phụ dưới tiêu đề */
+.asm-page .asm-subtitle { margin-top: 8px !important; color: #929292; font-size: 12px; }
+
+/* Bộ lọc: ô tìm kiếm + loại + sắp xếp */
+.asm-page .om-filters { grid-template-columns: minmax(240px, 1fr) minmax(150px, 190px) minmax(140px, 170px); }
+.asm-page .asm-clear { background: none; border: none; cursor: pointer; display: flex; color: #929292; padding: 0; }
+
+/* Tab có số đếm: cuộn ngang khi hẹp */
+.asm-page .om-tabs { overflow-x: auto; scrollbar-width: none; }
+.asm-page .om-tabs::-webkit-scrollbar { display: none; }
+.asm-page .om-tabs > button { white-space: nowrap; }
+
+/* Bảng 8 cột */
+.asm-page .om-table th { width: auto; }
+.asm-page .om-table th:nth-child(1) { width: 16%; }
+.asm-page .om-table th:nth-child(2) { width: 22%; }
+.asm-page .om-table th:nth-child(3) { width: 17%; }
+.asm-page .om-table th:nth-child(4) { width: 9%; }
+.asm-page .om-table th:nth-child(5) { width: 13%; }
+.asm-page .om-table th:nth-child(6) { width: 12%; }
+.asm-page .om-table th:nth-child(7) { width: 9%; }
+.asm-page .om-badge { width: max-content; }
+
+/* Nhãn loại yêu cầu */
+.asm-page .asm-type { display: inline-block; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 500; background: #1a1a1a; color: #d0d0d0; white-space: nowrap; }
+.asm-page .asm-type--return { background: #281312; color: #f87171; }
+.asm-page .asm-type--exchange { background: #10202e; color: #60a5fa; }
+.asm-page .asm-type--warranty { background: #102318; color: #4ade80; }
+
+/* Dialog rộng hơn vì có ảnh */
+.asm-page .om-dialog { width: min(100%, 620px); }
+.asm-page .asm-description { font-size: 12px; color: #d0d0d0; line-height: 1.6; }
+.asm-page .asm-evidence { display: flex; flex-wrap: wrap; gap: 10px; }
+.asm-page .asm-evidence a { display: block; }
+.asm-page .asm-evidence img { width: 100px; height: 100px; object-fit: cover; border-radius: 8px; border: 1px solid #2c2c2c; transition: border-color .15s; }
+.asm-page .asm-evidence a:hover img { border-color: #f02b24; }
+
+/* Form thao tác */
+.asm-page .after-sales-action-form { display: flex; flex-direction: column; gap: 10px; }
+.asm-page .after-sales-action-form label { margin-top: 6px; color: #929292; font-size: 12px; }
+.asm-page .after-sales-action-form p { line-height: 1.6; }
+.asm-page .asm-input { min-height: 40px; resize: none; }
+
+.asm-page .asm-waiting { padding: 12px 14px; border: 1px solid #4a3b1a; border-radius: 8px; background: #221c10; }
+.asm-page .asm-waiting strong { font-size: 12px; color: #ddb76a; }
+.asm-page .asm-waiting p { margin-top: 8px !important; font-size: 12px; color: #c0a878; line-height: 1.6; }
+
+@media (max-width: 1150px) {
+  .asm-page .om-filters { grid-template-columns: 1fr 1fr; }
+  .asm-page .om-search { grid-column: 1 / -1; }
+}
+@media (max-width: 700px) {
+  .asm-page .om-table { min-width: 960px; }
+}

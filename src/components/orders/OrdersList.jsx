@@ -1,11 +1,12 @@
 import { useState } from "react";
 import CancelReasonForm from "../order/CancelReasonForm";
 import ReviewModal from "./ReviewModal";
+import ReturnRequestModal from "../order/ReturnRequestModal";
 import { IconArrowUpRight, IconCheck, IconStar } from "@tabler/icons-react";
 
 const formatPrice = (price) => `${Number(price || 0).toLocaleString("vi-VN")} ₫`;
 
-function OrderCard({ order, onCancel, onPay, onOpenReview }) {
+function OrderCard({ order, onCancel, onPay, onOpenReview, onOpenReturn }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [paying, setPaying] = useState(false);
@@ -107,6 +108,20 @@ function OrderCard({ order, onCancel, onPay, onOpenReview }) {
               {detailsOpen ? "ĐÓNG CHI TIẾT" : "XEM CHI TIẾT"}
             </button>
           )}
+          {isDelivered && (
+            <button
+              type="button"
+              className="order-button order-button--secondary"
+              onClick={() =>
+                onOpenReturn({
+                  orderCode: order.orderCode,
+                  products: order.products,
+                })
+              }
+            >
+              YÊU CẦU TRẢ HÀNG/ĐỔI HÀNG
+            </button>
+          )}
           {order.status === "shipping" && <a className="order-button order-button--primary" href={detailHref}>THEO DÕI ĐƠN <IconArrowUpRight /></a>}
           {(order.status === "delivered" || order.status === "cancelled") && <a className="order-button order-button--primary" href="/san-pham">MUA LẠI <IconArrowUpRight /></a>}
         </div>
@@ -132,6 +147,7 @@ export default function OrdersList({
   onReloadOrders,
 }) {
   const [reviewTarget, setReviewTarget] = useState(null);
+  const [returnTarget, setReturnTarget] = useState(null);
 
   return (
     <div className="orders-list" data-node-id="12:788">
@@ -142,6 +158,7 @@ export default function OrdersList({
           onCancel={onCancel}
           onPay={onPay}
           onOpenReview={setReviewTarget}
+          onOpenReturn={setReturnTarget}
         />
       ))}
       {orders.length === 0 && <p className="orders-empty">Không có đơn hàng nào phù hợp.</p>}
@@ -158,6 +175,15 @@ export default function OrdersList({
             onAlreadyReviewed?.(orderItemId, msg);
           }}
           onReloadOrder={onReloadOrders}
+        />
+      )}
+      {returnTarget && (
+        <ReturnRequestModal
+          order={returnTarget}
+          onClose={() => setReturnTarget(null)}
+          onSuccess={() => {
+            onReloadOrders?.();
+          }}
         />
       )}
     </div>

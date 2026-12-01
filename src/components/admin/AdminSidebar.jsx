@@ -10,6 +10,7 @@ import {
   IconLayoutDashboard,
   IconLogout,
   IconPackage,
+  IconRefresh,
   IconSettings,
   IconShoppingBag,
   IconTicket,
@@ -18,6 +19,7 @@ import {
 import logo from "../../assets/thread-logo.png";
 import { authService } from "../../services/authService";
 import { adminOrderService } from "../../services/adminOrderService";
+import { adminAfterSalesService } from "../../services/adminAfterSalesService";
 import "./AdminSidebar.css";
 
 const MENU_ITEMS = [
@@ -25,6 +27,7 @@ const MENU_ITEMS = [
   { id: "products", label: "Sản phẩm", href: "/admin/products", icon: IconPackage },
   { id: "categories", label: "Danh mục", href: "/admin/categories", icon: IconFolder },
   { id: "orders", label: "Đơn hàng", href: "/admin/orders", icon: IconShoppingBag },
+  { id: "after-sales", label: "Yêu cầu trả hàng", href: "/admin/after-sales", icon: IconRefresh },
   { id: "customers", label: "Khách hàng", href: "/admin/customers", icon: IconUsers },
   { id: "promotions", label: "Khuyến mãi", href: "/admin/promotions", icon: IconTicket },
   { id: "stats", label: "Thống kê", href: "/admin/statistics", icon: IconChartLine },
@@ -50,8 +53,27 @@ export default function AdminSidebar({ active, badgeCounts = {}, className = "" 
     adminOrderService
       .getOrders({ page: 0, size: 1, status: "PENDING" })
       .then((res) => { if (!cancelled) setPendingCount(res.totalElements); })
-      .catch(() => {}); // Không block UI nếu lỗi
+      .catch(() => { }); // Không block UI nếu lỗi
     return () => { cancelled = true; };
+  }, []);
+
+  const [pendingReturnCount, setPendingReturnCount] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    adminAfterSalesService
+      .getReturns({ status: "PENDING" })
+      .then((requests) => {
+        if (!cancelled) {
+          setPendingReturnCount(requests.length);
+        }
+      })
+      .catch(() => { });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Tự động nhận diện tab active dựa vào pathname nếu không truyền prop `active`
@@ -61,6 +83,7 @@ export default function AdminSidebar({ active, badgeCounts = {}, className = "" 
     if (pathname.startsWith("/admin/products")) return "products";
     if (pathname.startsWith("/admin/categories")) return "categories";
     if (pathname.startsWith("/admin/orders")) return "orders";
+    if (pathname.startsWith("/admin/after-sales")) return "after-sales";
     if (pathname.startsWith("/admin/customers")) return "customers";
     if (pathname.startsWith("/admin/promotions")) return "promotions";
     if (pathname.startsWith("/admin/statistics")) return "stats";
@@ -85,8 +108,14 @@ export default function AdminSidebar({ active, badgeCounts = {}, className = "" 
           const badge = badgeCounts[item.id] !== undefined
             ? badgeCounts[item.id]
             : item.id === "orders"
-              ? (pendingCount !== null ? (pendingCount > 0 ? String(pendingCount) : null) : null)
-              : item.defaultBadge;
+              ? (pendingCount !== null && pendingCount > 0
+                ? String(pendingCount)
+                : null)
+              : item.id === "after-sales"
+                ? (pendingReturnCount !== null && pendingReturnCount > 0
+                  ? String(pendingReturnCount)
+                  : null)
+                : item.defaultBadge;
 
           const innerContent = (
             <>

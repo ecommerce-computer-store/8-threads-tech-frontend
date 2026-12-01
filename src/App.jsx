@@ -41,6 +41,7 @@ import AdminSettings from "./pages/admin/AdminSettings.jsx";
 import AdminHelp from "./pages/admin/AdminHelp.jsx";
 import AdminProfile from "./pages/admin/AdminProfile.jsx";
 import AdminRoute from "./components/admin/AdminRoute.jsx";
+import AdminAfterSalesManagement from "./pages/admin/AdminAfterSalesManagement.jsx";
 
 export default function App() {
   useEffect(() => {
@@ -76,6 +77,7 @@ export default function App() {
         <Route path="/admin/settings" element={<AdminRoute><AdminSettings /></AdminRoute>} />
         <Route path="/admin/help" element={<AdminRoute><AdminHelp /></AdminRoute>} />
         <Route path="/admin/profile" element={<AdminRoute><AdminProfile /></AdminRoute>} />
+        <Route path="/admin/after-sales"element={<AdminRoute><AdminAfterSalesManagement /></AdminRoute>}/>
 
         {/* === NHÓM CỬA HÀNG KHÁCH HÀNG (Bọc trong Storefront Layout) === */}
         <Route element={<Layout />}>
