@@ -20,6 +20,11 @@ export const adminAuditService = {
     };
   },
 
+  async getLogById(id) {
+    const res = await api.get(`/api/admin/audit-logs/${id}`);
+    return res.data?.data || null;
+  },
+
   async getStats() {
     const res = await api.get("/api/admin/audit-logs/stats");
     return res.data?.data || { total: 0, success: 0, warning: 0, failed: 0, suspicious: 0 };
