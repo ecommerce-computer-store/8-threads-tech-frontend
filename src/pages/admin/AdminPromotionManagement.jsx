@@ -80,19 +80,19 @@ const EMPTY_FORM = {
 function CouponForm({ initial, onSave, onClose, loading, error }) {
   const [form, setForm] = useState(() => initial
     ? {
-        code: initial.code || '',
-        name: initial.name || '',
-        description: initial.description || '',
-        discountType: initial.discountType || 'PERCENTAGE',
-        discountValue: String(initial.discountValue ?? ''),
-        minOrderValue: String(initial.minOrderValue ?? '0'),
-        maxDiscountAmount: initial.maxDiscountAmount != null ? String(initial.maxDiscountAmount) : '',
-        usageLimit: initial.usageLimit != null ? String(initial.usageLimit) : '',
-        perUserUsageLimit: String(initial.perUserUsageLimit ?? '1'),
-        startsAt: toLocalDatetimeInput(initial.startsAt),
-        expiresAt: toLocalDatetimeInput(initial.expiresAt),
-        status: initial.status || 'ACTIVE',
-      }
+      code: initial.code || '',
+      name: initial.name || '',
+      description: initial.description || '',
+      discountType: initial.discountType || 'PERCENTAGE',
+      discountValue: String(initial.discountValue ?? ''),
+      minOrderValue: String(initial.minOrderValue ?? '0'),
+      maxDiscountAmount: initial.maxDiscountAmount != null ? String(initial.maxDiscountAmount) : '',
+      usageLimit: initial.usageLimit != null ? String(initial.usageLimit) : '',
+      perUserUsageLimit: String(initial.perUserUsageLimit ?? '1'),
+      startsAt: toLocalDatetimeInput(initial.startsAt),
+      expiresAt: toLocalDatetimeInput(initial.expiresAt),
+      status: initial.status || 'ACTIVE',
+    }
     : EMPTY_FORM
   );
 
@@ -163,123 +163,123 @@ function CouponForm({ initial, onSave, onClose, loading, error }) {
 
         <form className="promo-form-wrap" onSubmit={handleSubmit} noValidate>
           <div className="om-dialog-body promo-form">
-          {/* Mã & tên */}
-          <div className="promo-form-row">
-            <div className="promo-form-group">
-              <label htmlFor="pf-code">Mã khuyến mãi <span className="req">*</span></label>
-              <input id="pf-code" required maxLength={50} placeholder="VD: QUOCKHANH29"
-                value={form.code} onChange={handleCodeChange}
-                pattern="[A-Z0-9]+"
-                disabled={isEdit} // code không đổi khi sửa
-              />
-              <small className="promo-hint">
-                {isEdit ? 'Mã không thể thay đổi sau khi tạo.' : 'Chữ in hoa không dấu và số, viết liền.'}
-              </small>
-            </div>
-            <div className="promo-form-group">
-              <label htmlFor="pf-status">Trạng thái <span className="req">*</span></label>
-              <div className="promo-select-wrap">
-                <select id="pf-status" value={form.status} onChange={set('status')}>
-                  <option value="ACTIVE">Hoạt động</option>
-                  <option value="INACTIVE">Tạm dừng</option>
-                </select>
-                <IconChevronDown size={14} />
-              </div>
-            </div>
-          </div>
-
-          <div className="promo-form-group">
-            <label htmlFor="pf-name">Tên chương trình <span className="req">*</span></label>
-            <input id="pf-name" required maxLength={150} placeholder="VD: Ưu đãi mùa hè"
-              value={form.name} onChange={set('name')} />
-          </div>
-
-          <div className="promo-form-group">
-            <label htmlFor="pf-desc">Mô tả</label>
-            <textarea id="pf-desc" className="om-textarea" rows={2} maxLength={500}
-              placeholder="Mô tả ngắn về chương trình (tùy chọn)"
-              value={form.description} onChange={set('description')} />
-          </div>
-
-          {/* Loại & giá trị giảm */}
-          <div className="promo-form-section-title">Mức giảm giá</div>
-          <div className="promo-form-row">
-            <div className="promo-form-group">
-              <label htmlFor="pf-dtype">Loại giảm <span className="req">*</span></label>
-              <div className="promo-select-wrap">
-                <select id="pf-dtype" value={form.discountType} onChange={set('discountType')}>
-                  <option value="PERCENTAGE">Phần trăm (%)</option>
-                  <option value="FIXED">Số tiền cố định (₫)</option>
-                </select>
-                <IconChevronDown size={14} />
-              </div>
-            </div>
-            <div className="promo-form-group">
-              <label htmlFor="pf-dval">
-                Giá trị giảm <span className="req">*</span>
+            {/* Mã & tên */}
+            <div className="promo-form-row">
+              <div className="promo-form-group">
+                <label htmlFor="pf-code">Mã khuyến mãi <span className="req">*</span></label>
+                <input id="pf-code" required maxLength={50} placeholder="VD: QUOCKHANH29"
+                  value={form.code} onChange={handleCodeChange}
+                  pattern="[A-Z0-9]+"
+                  disabled={isEdit} // code không đổi khi sửa
+                />
                 <small className="promo-hint">
-                  {form.discountType === 'PERCENTAGE' ? '(%, tối đa 100)' : '(₫)'}
+                  {isEdit ? 'Mã không thể thay đổi sau khi tạo.' : 'Chữ in hoa không dấu và số, viết liền.'}
                 </small>
-              </label>
-              <input id="pf-dval" type="number" required min={0.01}
-                max={form.discountType === 'PERCENTAGE' ? 100 : undefined}
-                step="any" placeholder="VD: 10"
-                value={form.discountValue} onChange={set('discountValue')} />
+              </div>
+              <div className="promo-form-group">
+                <label htmlFor="pf-status">Trạng thái <span className="req">*</span></label>
+                <div className="promo-select-wrap">
+                  <select id="pf-status" value={form.status} onChange={set('status')}>
+                    <option value="ACTIVE">Hoạt động</option>
+                    <option value="INACTIVE">Tạm dừng</option>
+                  </select>
+                  <IconChevronDown size={14} />
+                </div>
+              </div>
             </div>
-          </div>
 
-          <div className="promo-form-row">
             <div className="promo-form-group">
-              <label htmlFor="pf-min">Đơn tối thiểu (₫) <span className="req">*</span></label>
-              <input id="pf-min" type="number" min={0} step="1000" placeholder="VD: 500000"
-                value={form.minOrderValue} onChange={set('minOrderValue')} />
+              <label htmlFor="pf-name">Tên chương trình <span className="req">*</span></label>
+              <input id="pf-name" required maxLength={150} placeholder="VD: Ưu đãi mùa hè"
+                value={form.name} onChange={set('name')} />
             </div>
-            <div className="promo-form-group">
-              <label htmlFor="pf-maxd">
-                Giảm tối đa (₫)
-                <small className="promo-hint">(tùy chọn, dùng cho %)</small>
-              </label>
-              <input id="pf-maxd" type="number" min={1} step="1000" placeholder="VD: 100000"
-                value={form.maxDiscountAmount} onChange={set('maxDiscountAmount')} />
-            </div>
-          </div>
 
-          {/* Giới hạn sử dụng */}
-          <div className="promo-form-section-title">Giới hạn sử dụng</div>
-          <div className="promo-form-row">
             <div className="promo-form-group">
-              <label htmlFor="pf-ulimit">
-                Tổng lượt dùng
-                <small className="promo-hint">(để trống = không giới hạn)</small>
-              </label>
-              <input id="pf-ulimit" type="number" min={1} step={1} placeholder="VD: 200"
-                value={form.usageLimit} onChange={set('usageLimit')} />
-              {isEdit && initial?.usageCount > 0 && (
-                <small className="promo-hint">Đã dùng: {initial.usageCount} — không được thấp hơn con số này.</small>
-              )}
+              <label htmlFor="pf-desc">Mô tả</label>
+              <textarea id="pf-desc" className="om-textarea" rows={2} maxLength={500}
+                placeholder="Mô tả ngắn về chương trình (tùy chọn)"
+                value={form.description} onChange={set('description')} />
             </div>
-            <div className="promo-form-group">
-              <label htmlFor="pf-perlimit">Mỗi khách tối đa <span className="req">*</span></label>
-              <input id="pf-perlimit" type="number" required min={1} step={1} placeholder="VD: 1"
-                value={form.perUserUsageLimit} onChange={set('perUserUsageLimit')} />
-            </div>
-          </div>
 
-          {/* Thời gian */}
-          <div className="promo-form-section-title">Thời gian hiệu lực</div>
-          <div className="promo-form-row">
-            <div className="promo-form-group">
-              <label htmlFor="pf-start">Bắt đầu <span className="req">*</span></label>
-              <input id="pf-start" type="datetime-local" required
-                value={form.startsAt} onChange={set('startsAt')} />
+            {/* Loại & giá trị giảm */}
+            <div className="promo-form-section-title">Mức giảm giá</div>
+            <div className="promo-form-row">
+              <div className="promo-form-group">
+                <label htmlFor="pf-dtype">Loại giảm <span className="req">*</span></label>
+                <div className="promo-select-wrap">
+                  <select id="pf-dtype" value={form.discountType} onChange={set('discountType')}>
+                    <option value="PERCENTAGE">Phần trăm (%)</option>
+                    <option value="FIXED">Số tiền cố định (₫)</option>
+                  </select>
+                  <IconChevronDown size={14} />
+                </div>
+              </div>
+              <div className="promo-form-group">
+                <label htmlFor="pf-dval">
+                  Giá trị giảm <span className="req">*</span>
+                  <small className="promo-hint">
+                    {form.discountType === 'PERCENTAGE' ? '(%, tối đa 100)' : '(₫)'}
+                  </small>
+                </label>
+                <input id="pf-dval" type="number" required min={0.01}
+                  max={form.discountType === 'PERCENTAGE' ? 100 : undefined}
+                  step="any" placeholder="VD: 10"
+                  value={form.discountValue} onChange={set('discountValue')} />
+              </div>
             </div>
-            <div className="promo-form-group">
-              <label htmlFor="pf-end">Kết thúc <span className="req">*</span></label>
-              <input id="pf-end" type="datetime-local" required
-                min={form.startsAt || undefined}
-                value={form.expiresAt} onChange={set('expiresAt')} />
+
+            <div className="promo-form-row">
+              <div className="promo-form-group">
+                <label htmlFor="pf-min">Đơn tối thiểu (₫) <span className="req">*</span></label>
+                <input id="pf-min" type="number" min={0} step="1000" placeholder="VD: 500000"
+                  value={form.minOrderValue} onChange={set('minOrderValue')} />
+              </div>
+              <div className="promo-form-group">
+                <label htmlFor="pf-maxd">
+                  Giảm tối đa (₫)
+                  <small className="promo-hint">(tùy chọn, dùng cho %)</small>
+                </label>
+                <input id="pf-maxd" type="number" min={1} step="1000" placeholder="VD: 100000"
+                  value={form.maxDiscountAmount} onChange={set('maxDiscountAmount')} />
+              </div>
             </div>
-          </div>
+
+            {/* Giới hạn sử dụng */}
+            <div className="promo-form-section-title">Giới hạn sử dụng</div>
+            <div className="promo-form-row">
+              <div className="promo-form-group">
+                <label htmlFor="pf-ulimit">
+                  Tổng lượt dùng
+                  <small className="promo-hint">(để trống = không giới hạn)</small>
+                </label>
+                <input id="pf-ulimit" type="number" min={1} step={1} placeholder="VD: 200"
+                  value={form.usageLimit} onChange={set('usageLimit')} />
+                {isEdit && initial?.usageCount > 0 && (
+                  <small className="promo-hint">Đã dùng: {initial.usageCount} — không được thấp hơn con số này.</small>
+                )}
+              </div>
+              <div className="promo-form-group">
+                <label htmlFor="pf-perlimit">Mỗi khách tối đa <span className="req">*</span></label>
+                <input id="pf-perlimit" type="number" required min={1} step={1} placeholder="VD: 1"
+                  value={form.perUserUsageLimit} onChange={set('perUserUsageLimit')} />
+              </div>
+            </div>
+
+            {/* Thời gian */}
+            <div className="promo-form-section-title">Thời gian hiệu lực</div>
+            <div className="promo-form-row">
+              <div className="promo-form-group">
+                <label htmlFor="pf-start">Bắt đầu <span className="req">*</span></label>
+                <input id="pf-start" type="datetime-local" required
+                  value={form.startsAt} onChange={set('startsAt')} />
+              </div>
+              <div className="promo-form-group">
+                <label htmlFor="pf-end">Kết thúc <span className="req">*</span></label>
+                <input id="pf-end" type="datetime-local" required
+                  min={form.startsAt || undefined}
+                  value={form.expiresAt} onChange={set('expiresAt')} />
+              </div>
+            </div>
 
           </div>
 
@@ -465,24 +465,24 @@ const STATUS_TABS = [
 /* ─────────────────────────── Main page ─────────────────────── */
 
 export default function AdminPromotionManagement() {
-  const [coupons, setCoupons]           = useState([]);
+  const [coupons, setCoupons] = useState([]);
   const [totalElements, setTotalElements] = useState(0);
-  const [totalPages, setTotalPages]     = useState(1);
-  const [pageNumber, setPageNumber]     = useState(0);
-  const [loading, setLoading]           = useState(false);
-  const [fetchError, setFetchError]     = useState('');
+  const [totalPages, setTotalPages] = useState(1);
+  const [pageNumber, setPageNumber] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [fetchError, setFetchError] = useState('');
 
-  const [query, setQuery]       = useState('');
+  const [query, setQuery] = useState('');
   const [activeTab, setActiveTab] = useState('all');
-  const [sort, setSort]         = useState('newest');
+  const [sort, setSort] = useState('newest');
 
   // dialog states
-  const [viewId, setViewId]           = useState(null);   // ID xem chi tiết
-  const [editCoupon, setEditCoupon]   = useState(null);   // null = ẩn, {} = tạo mới, obj = sửa
+  const [viewId, setViewId] = useState(null);   // ID xem chi tiết
+  const [editCoupon, setEditCoupon] = useState(null);   // null = ẩn, {} = tạo mới, obj = sửa
   const [formLoading, setFormLoading] = useState(false);
-  const [formError, setFormError]     = useState('');
+  const [formError, setFormError] = useState('');
 
-  const [notice, setNotice]           = useState('');
+  const [notice, setNotice] = useState('');
   const [selectedIds, setSelectedIds] = useState([]);
   const debounceRef = useRef(null);
 
@@ -491,7 +491,7 @@ export default function AdminPromotionManagement() {
     setLoading(true);
     setFetchError('');
     try {
-      const sortBy        = sortOpt === 'expires' ? 'expiresAt' : 'createdAt';
+      const sortBy = sortOpt === 'expires' ? 'expiresAt' : 'createdAt';
       const sortDirection = sortOpt === 'oldest' ? 'asc' : 'desc';
       const result = await adminCouponService.getCoupons({
         page, size: PAGE_SIZE, sortBy, sortDirection,
@@ -642,7 +642,6 @@ export default function AdminPromotionManagement() {
                   {label}
                 </button>
               ))}
-              <span className="om-column-label"><IconColumns3 size={14} />Tùy chỉnh cột</span>
             </div>
 
             {/* Filters */}

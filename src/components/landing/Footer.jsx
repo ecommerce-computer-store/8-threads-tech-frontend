@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { gsap, useGSAP, ScrollTrigger } from '../../lib/gsap';
 import logo from '../../assets/thread-logo.png';
 
@@ -46,9 +47,9 @@ export default function Footer() {
         <div>
           <h4>HỖ TRỢ</h4>
           <a href="#order">Hướng dẫn mua hàng</a>
-          <a href="#faq">Chính sách bảo hành</a>
-          <a href="#faq">Vận chuyển &amp; đổi trả</a>
-          <a href="#faq">Câu hỏi thường gặp</a>
+          <Link to="/chinh-sach/quy-dinh-bao-hanh">Chính sách bảo hành</Link>
+          <Link to="/chinh-sach/chinh-sach-van-chuyen-va-kiem-hang">Vận chuyển &amp; đổi trả</Link>
+          <Link to="/chinh-sach">Chính sách &amp; Điều khoản</Link>
         </div>
         <div>
           <h4>KẾT NỐI VỚI CHÚNG TÔI</h4>
@@ -67,7 +68,11 @@ export default function Footer() {
       </div>
       <div className="footer-bottom">
         <span>© 2026 8ThreadTech. Tất cả quyền được bảo lưu.</span>
-        <span>Điều khoản sử dụng / Chính sách bảo mật</span>
+        <span>
+          <Link to="/chinh-sach/dieu-khoan-su-dung" className="footer-policy-link">Điều khoản sử dụng</Link>
+          {' / '}
+          <Link to="/chinh-sach/chinh-sach-bao-mat" className="footer-policy-link">Chính sách bảo mật</Link>
+        </span>
       </div>
     </footer>
   );

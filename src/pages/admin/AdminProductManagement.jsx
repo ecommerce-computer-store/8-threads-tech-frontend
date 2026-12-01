@@ -1164,7 +1164,6 @@ export default function AdminProductManagement() {
                   {label}<span>{count}</span>
                 </button>
               ))}
-              <span className="pm-column-label"><IconAdjustments size={14} /> Quản trị kho</span>
             </div>
 
             <div className="pm-filters">

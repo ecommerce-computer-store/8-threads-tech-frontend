@@ -23,6 +23,8 @@ import AddressBookPage from "./pages/AddressBookPage.jsx";
 import ChangePasswordPage from "./pages/ChangePasswordPage.jsx";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import TeamPage from "./pages/TeamPage.jsx";
+import PoliciesPage from "./pages/PoliciesPage.jsx";
+import PolicyDetailPage from "./pages/PolicyDetailPage.jsx";
 import CustomerRoute from "./components/common/CustomerRoute.jsx";
 
 // Pages quản trị Admin
@@ -108,6 +110,8 @@ export default function App() {
           </Route>
 
           <Route path="/ve-8threads-team" element={<TeamPage />} />
+          <Route path="/chinh-sach" element={<PoliciesPage />} />
+          <Route path="/chinh-sach/:slug" element={<PolicyDetailPage />} />
         </Route>
       </Routes>
     </BrowserRouter>
