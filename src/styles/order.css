@@ -136,3 +136,9 @@
 
 .order-status--unpaid { color: #f5c46b; background: #221a0d; }
 .order-status--processing { color: #c7b8f0; background: #18142a; }
+.after-sales-info { margin-top: 10px; display: grid; gap: 6px; }
+.after-sales-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; color: #b8b8b8; }
+.after-sales-line svg { color: #22c55e; flex-shrink: 0; }
+.after-sales-line.is-off { color: #6b6b6b; }
+.after-sales-line.is-off svg { color: #555; }
+.after-sales-link { background: none; border: none; padding: 0; color: #f02b24; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: underline; }
