@@ -7,14 +7,15 @@ import member07 from "../../assets/team-member-07.png";
 import member08 from "../../assets/team-member-08.png";
 
 const members = [
-  { name: "Nguyễn Hữu Tiến", detail: "23689901", image: member01, imageAlt: "Nguyễn Hữu Tiến bên bờ biển" },
-  { name: "Quách Ngọc Long", detail: "Thành viên 8Threads", image: member02, imageAlt: "Quách Ngọc Long bên hồ" },
-  { name: "Nguyễn Tiến Đạt", detail: "Thành viên 8Threads", image: null, imageAlt: "Nguyễn Tiến Đạt" },
-  { name: "Nguyễn Hữu Nhân", detail: "236xxxxx", image: member04, imageAlt: "Nguyễn Hữu Nhân trên phố" },
-  { name: "Nguyễn Bá Việt", detail: "23687551", image: member05, imageAlt: "Nguyễn Bá Việt trong thành phố" },
-  { name: "Cao Quốc Trung", detail: "23666911", image: member06, imageAlt: "Cao Quốc Trung ngoài trời" },
+  { name: "Nguyễn Bá Việt", detail: "23687551", image: member05, imageAlt: "Nguyễn Bá Việt" },
+  { name: "Cao Quốc Trung", detail: "23666911", image: member06, imageAlt: "Cao Quốc Trung" },
   { name: "Hoàng Trí Minh Tâm", detail: "Thành viên 8Threads", image: member07, imageAlt: "Hoàng Trí Minh Tâm" },
-  { name: "Nguyễn Hoàng Sơn", detail: "Thành viên 8Threads", image: member08, imageAlt: "Nguyễn Hoàng Sơn" },
+
+  { name: "Nguyễn Hữu Tiến", detail: "23689901", image: member01, imageAlt: "Nguyễn Hữu Tiến " },
+  { name: "Quách Ngọc Long", detail: "Thành viên 8Threads", image: member02, imageAlt: "Quách Ngọc Long" },
+  { name: "Nguyễn Tiến Đạt", detail: "Thành viên 8Threads", image: null, imageAlt: "Nguyễn Tiến Đạt" },
+  { name: "Nguyễn Hữu Nhân", detail: "236xxxxx", image: member04, imageAlt: "Nguyễn Hữu Nhân" },
+  { name: "Nguyễn Hoàng Sơn", detail: "Thành viên 8Threads", image: null, imageAlt: "Nguyễn Hoàng Sơn" },
   { name: "Hồ Vạn Thương", detail: "Thành viên 8Threads", image: null, imageAlt: "Hồ Vạn Thương" },
 ];
 
