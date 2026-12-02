@@ -162,8 +162,8 @@ export default function AdminSettings() {
         saveTimerRef.current = null;
       }
       await adminSettingsService.updateSettings(settings);
-      await adminSettingsService.sendDailyReportNow();
-      setStatusMessage('Đã gửi báo cáo ngay tới các kênh đang bật.');
+      const res = await adminSettingsService.sendDailyReportNow();
+      setStatusMessage(res?.message || 'Đã gửi báo cáo ngay tới các kênh đang bật.');
     } catch (err) {
       const msg = err?.response?.data?.message || err?.message || 'Không thể gửi báo cáo.';
       setStatusMessage(msg);
