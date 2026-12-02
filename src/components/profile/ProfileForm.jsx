@@ -26,7 +26,7 @@ export default function ProfileForm({ profile, onUpdate, onReset, onSave, saved,
           </label>
           <label className="profile-field" data-node-id="8:895">
             <span data-node-id="8:896">Email <b>*</b></span>
-            <input name="email" type="email" value={profile.email} onChange={onUpdate} required autoComplete="email" data-node-id="8:897" />
+            <input name="email" type="email" value={profile.email} readOnly disabled autoComplete="email" data-node-id="8:897" />
           </label>
           <label className="profile-field" data-node-id="8:900">
             <span data-node-id="8:901">Số điện thoại <b>*</b></span>

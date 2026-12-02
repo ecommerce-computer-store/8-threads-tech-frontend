@@ -55,6 +55,7 @@ export default function AdminSettings() {
   const [settings, setSettings] = useState(readLocalSettings);
   const [statusMessage, setStatusMessage] = useState('');
   const [hydrated, setHydrated] = useState(false);
+  const [sendingReport, setSendingReport] = useState(false);
   const saveTimerRef = useRef(null);
 
   useEffect(() => {
@@ -151,6 +152,26 @@ export default function AdminSettings() {
     );
   }
 
+  async function handleSendDailyReportNow() {
+    if (sendingReport) return;
+    setSendingReport(true);
+    setStatusMessage('Đang gửi báo cáo...');
+    try {
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      await adminSettingsService.updateSettings(settings);
+      await adminSettingsService.sendDailyReportNow();
+      setStatusMessage('Đã gửi báo cáo ngay tới các kênh đang bật.');
+    } catch (err) {
+      const msg = err?.response?.data?.message || err?.message || 'Không thể gửi báo cáo.';
+      setStatusMessage(msg);
+    } finally {
+      setSendingReport(false);
+    }
+  }
+
   const notifications = [
     {
       key: 'notifyNewOrders',
@@ -187,15 +208,25 @@ export default function AdminSettings() {
       description: `Gửi tổng kết kinh doanh lúc ${settings.dailyReportTime}.`,
       node: '216:449',
       extra: (
-        <label className="settings-inline-control">
-          <span>Giờ gửi</span>
-          <input
-            type="time"
-            value={settings.dailyReportTime}
-            onChange={e => updateSettings({ dailyReportTime: e.target.value || '22:00' }, true)}
-            aria-label="Giờ gửi báo cáo hằng ngày"
-          />
-        </label>
+        <div className="settings-inline-actions">
+          <label className="settings-inline-control">
+            <span>Giờ gửi</span>
+            <input
+              type="time"
+              value={settings.dailyReportTime}
+              onChange={e => updateSettings({ dailyReportTime: e.target.value || '22:00' }, true)}
+              aria-label="Giờ gửi báo cáo hằng ngày"
+            />
+          </label>
+          <button
+            type="button"
+            className="settings-send-now-btn"
+            onClick={handleSendDailyReportNow}
+            disabled={sendingReport}
+          >
+            {sendingReport ? 'Đang gửi...' : 'Gửi ngay'}
+          </button>
+        </div>
       ),
     },
     {
@@ -253,7 +284,7 @@ export default function AdminSettings() {
             <div className="settings-channels-header">
               <div>
                 <h2>Kênh nhận thông báo</h2>
-                <p>Mặc định sử dụng Email đăng nhập quản trị. Tích chọn vào ô bên cạnh để nhận thông báo tại địa chỉ đó (Telegram sẽ sớm hỗ trợ).</p>
+                <p>Mặc định sử dụng Email đăng nhập quản trị. Tích chọn vào ô bên cạnh để nhận thông báo qua Email hoặc Telegram.</p>
               </div>
               <div className="settings-channel-add-actions">
                 <button type="button" className="settings-add-btn" onClick={() => addRecipient('EMAIL')}>
@@ -287,7 +318,7 @@ export default function AdminSettings() {
                       type={isTelegram ? 'text' : 'email'}
                       className="settings-recipient-input"
                       value={recipient.target}
-                      placeholder={isTelegram ? '@username hoặc Chat ID (sắp hỗ trợ)' : 'example@gmail.com'}
+                      placeholder={isTelegram ? 'Chat ID (VD: 123456789) hoặc @channel' : 'example@gmail.com'}
                       onChange={e => updateRecipient(index, { target: e.target.value }, false)}
                       aria-label={isTelegram ? `Telegram #${index + 1}` : `Email #${index + 1}`}
                     />
