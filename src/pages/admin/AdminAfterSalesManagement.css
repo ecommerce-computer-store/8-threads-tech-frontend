@@ -56,3 +56,16 @@
 @media (max-width: 700px) {
   .asm-page .om-table { min-width: 960px; }
 }
+
+/* Trang quản lý EXCHANGE */
+.asm-page .om-table th:nth-child(1) { width: 16%; }
+.asm-page .om-table th:nth-child(2) { width: 19%; }
+.asm-page .om-table th:nth-child(3) { width: 17%; }
+.asm-page .om-table th:nth-child(4) { width: 15%; }
+.asm-page .om-table th:nth-child(5) { width: 13%; }
+.asm-page .om-table th:nth-child(6) { width: 12%; }
+.asm-page .om-table th:nth-child(7) { width: 8%; }
+
+.asm-page .om-table td {
+  vertical-align: middle;
+}
