@@ -16,6 +16,7 @@ function createDefaultSettings() {
     notifyDailyReport: false,
     dailyReportTime: '22:00',
     notifySuspiciousAudit: true,
+    notifyAuditLogs: false,
     recipients: [{ type: 'EMAIL', target: adminEmail, enabled: true }],
   };
 }
@@ -38,6 +39,7 @@ function normalizeSettings(raw) {
     notifyDailyReport: raw.notifyDailyReport ?? defaults.notifyDailyReport,
     dailyReportTime: /^\d{2}:\d{2}$/.test(raw.dailyReportTime || '') ? raw.dailyReportTime : defaults.dailyReportTime,
     notifySuspiciousAudit: raw.notifySuspiciousAudit ?? defaults.notifySuspiciousAudit,
+    notifyAuditLogs: raw.notifyAuditLogs ?? defaults.notifyAuditLogs,
     recipients,
   };
 }
@@ -234,6 +236,12 @@ export default function AdminSettings() {
       title: 'Cảnh báo nhật ký bất thường',
       description: 'Gửi thông báo khi phát hiện hoạt động đáng ngờ trong nhật ký hệ thống.',
       node: '216:455',
+    },
+    {
+      key: 'notifyAuditLogs',
+      title: 'Gửi nhật ký hệ thống',
+      description: 'Tự động gửi thông báo qua Email/Telegram mỗi khi có nhật ký hoạt động mới được ghi nhận.',
+      node: '216:456',
     },
   ];
 
