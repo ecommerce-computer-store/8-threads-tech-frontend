@@ -243,12 +243,3 @@ Bản build tĩnh sẽ được xuất ra thư mục `dist/`.
 
 Dự án được phát triển bởi **8Threads Team**:
 
-- Nguyễn Hữu Tiến
-- Quách Ngọc Long
-- Nguyễn Tiến Đạt
-- Nguyễn Hữu Nhân
-- Nguyễn Bá Việt
-- Cao Quốc Trung
-- Hoàng Trí Minh Tâm
-- Nguyễn Hoàng Sơn
-- Hồ Vạn Thương
