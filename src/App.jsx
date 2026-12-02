@@ -93,6 +93,7 @@ export default function App() {
           <Route path="/keycap/:id" element={<ProductDetailPage />} />
           <Route path="/phu-kien/:id" element={<ProductDetailPage />} />
           <Route path="/san-pham/:id" element={<ProductDetailPage />} />
+          <Route path="/products/:id" element={<ProductDetailPage />} />
 
           {/* Trang đăng nhập, đăng ký */}
           <Route path="/dang-nhap" element={<LoginPage />} />

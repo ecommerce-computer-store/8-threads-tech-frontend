@@ -97,9 +97,10 @@ export default function CheckoutPage() {
     paymentService.getMethods()
       .then((methods) => { if (active) setPaymentMethods(methods); })
       .catch(() => {
-        // BE lỗi thì vẫn cho đặt COD
-        if (active) setPaymentMethods([{ code: "COD", name: "Thanh toán khi nhận hàng (COD)",
-          description: "Thanh toán cho đơn vị vận chuyển khi nhận sản phẩm.", enabled: true, online: false }]);
+        if (active) setPaymentMethods([{
+          code: "COD", name: "Thanh toán khi nhận hàng (COD)",
+          description: "Thanh toán cho đơn vị vận chuyển khi nhận sản phẩm.", enabled: true, online: false
+        }]);
       });
     return () => { active = false; };
   }, []);
@@ -258,9 +259,9 @@ export default function CheckoutPage() {
       }
 
       // Đơn online: đơn ĐÃ tạo, lấy link rồi rời sang cổng
-    try {
+      try {
         await paymentService.redirectToGateway(order.orderCode);
-    } catch (payError) {
+      } catch (payError) {
         navigate("/don-hang", {
           replace: true,
           state: { paymentError: getOrderErrorMessage(payError) },
