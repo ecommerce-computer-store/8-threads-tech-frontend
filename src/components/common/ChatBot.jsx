@@ -8,7 +8,7 @@ import {
   IconHelpCircle,
 } from "@tabler/icons-react";
 import logo from "../../assets/thread-logo.png";
-import { chatService, generateConversationId } from "../../services/chatService";
+import { chatService, MAX_CHAT_MESSAGE_LENGTH } from "../../services/chatService";
 
 const INITIAL_MESSAGES = [
   {
@@ -38,15 +38,6 @@ export default function ChatBot() {
   const [inputValue, setInputValue] = useState("");
   const [isTyping, setIsTyping] = useState(false);
 
-  // Khởi tạo conversationId từ sessionStorage để duy trì ngữ cảnh phiên trò chuyện
-  const [conversationId, setConversationId] = useState(() => {
-    const saved = sessionStorage.getItem("thread_chat_conversation_id");
-    if (saved) return saved;
-    const newId = generateConversationId();
-    sessionStorage.setItem("thread_chat_conversation_id", newId);
-    return newId;
-  });
-
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
   const navigate = useNavigate();
@@ -73,11 +64,26 @@ export default function ChatBot() {
   };
 
   /**
-   * Gửi tin nhắn tới Backend Spring Boot Controller (/api/chat)
+   * Gửi tin nhắn tới Backend (/api/chat)
    */
   const handleSendMessage = async (textToSend) => {
-    const messageText = (textToSend || inputValue).trim();
+    const messageText = (textToSend ?? inputValue).trim();
     if (!messageText || isTyping) return;
+
+    if (messageText.length > MAX_CHAT_MESSAGE_LENGTH) {
+      const validationMessage = {
+        id: Date.now(),
+        sender: "bot",
+        isError: true,
+        text: `Tin nhắn tối đa ${MAX_CHAT_MESSAGE_LENGTH} ký tự. Vui lòng rút gọn nội dung giúp mình nhé.`,
+        time: new Date().toLocaleTimeString("vi-VN", {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+      };
+      setMessages((prev) => [...prev, validationMessage]);
+      return;
+    }
 
     const currentTime = new Date().toLocaleTimeString("vi-VN", {
       hour: "2-digit",
@@ -96,8 +102,8 @@ export default function ChatBot() {
     setIsTyping(true);
 
     try {
-      // Gọi API POST /api/chat { message, conversationId }
-      const reply = await chatService.sendMessage(messageText, conversationId);
+      // Gọi API POST /api/chat { message }
+      const reply = await chatService.sendMessage(messageText);
 
       const botMessage = {
         id: Date.now() + 1,
@@ -137,13 +143,11 @@ export default function ChatBot() {
   };
 
   /**
-   * Làm mới cuộc trò chuyện: tạo conversationId mới để reset ChatMemory trên backend
+   * Làm mới cuộc trò chuyện trên giao diện
    */
   const handleResetChat = () => {
-    const newId = generateConversationId();
-    setConversationId(newId);
-    sessionStorage.setItem("thread_chat_conversation_id", newId);
     setMessages(INITIAL_MESSAGES);
+    setInputValue("");
   };
 
   const handleLinkClick = (path) => {
@@ -164,8 +168,8 @@ export default function ChatBot() {
         return <div key={idx} style={{ height: "6px" }} />;
       }
 
-      // Tách chuỗi theo **bold** hoặc [link](url)
-      const parts = line.split(/(\*\*.*?\*\*|\[.*?\]\(.*?\))/g);
+      // Tách chuỗi theo **bold**, [link](url) hoặc đường dẫn /products/{id}
+      const parts = line.split(/(\*\*.*?\*\*|\[.*?\]\(.*?\)|\/products\/[a-zA-Z0-9_-]+)/g);
       const parsedParts = parts.map((part, pIdx) => {
         if (!part) return null;
 
@@ -186,6 +190,20 @@ export default function ChatBot() {
               onClick={() => handleLinkClick(linkUrl)}
             >
               {linkText}
+            </button>
+          );
+        }
+
+        // Đường dẫn sản phẩm dạng /products/{id}
+        if (/^\/products\/[a-zA-Z0-9_-]+$/.test(part)) {
+          return (
+            <button
+              key={pIdx}
+              type="button"
+              className="thread-chatbot-inline-link"
+              onClick={() => handleLinkClick(part)}
+            >
+              Xem sản phẩm
             </button>
           );
         }
@@ -354,6 +372,7 @@ export default function ChatBot() {
                 ref={inputRef}
                 type="text"
                 className="thread-chatbot-input"
+                maxLength={MAX_CHAT_MESSAGE_LENGTH}
                 placeholder={
                   isTyping ? "Trợ lý đang phản hồi..." : "Nhập câu hỏi của bạn..."
                 }
@@ -361,6 +380,11 @@ export default function ChatBot() {
                 disabled={isTyping}
                 onChange={(e) => setInputValue(e.target.value)}
               />
+              {inputValue.length >= 400 && (
+                <span className="thread-chatbot-char-count">
+                  {inputValue.length}/{MAX_CHAT_MESSAGE_LENGTH}
+                </span>
+              )}
               <button
                 type="submit"
                 className={`thread-chatbot-send-btn ${inputValue.trim() && !isTyping ? "active" : ""

@@ -626,6 +626,13 @@
   font-size: 12px;
 }
 
+.thread-chatbot-char-count {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: #777777;
+  flex-shrink: 0;
+}
+
 .thread-chatbot-send-btn {
   width: 32px;
   height: 32px;
