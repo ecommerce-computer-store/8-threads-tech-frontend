@@ -20,6 +20,7 @@ import logo from "../../assets/thread-logo.png";
 import { authService } from "../../services/authService";
 import { adminOrderService } from "../../services/adminOrderService";
 import { adminAfterSalesService } from "../../services/adminAfterSalesService";
+import { adminAfterSalesExchangeService } from "../../services/adminAfterSalesExchangeService";
 import "./AdminSidebar.css";
 
 const MENU_ITEMS = [
@@ -28,6 +29,7 @@ const MENU_ITEMS = [
   { id: "categories", label: "Danh mục", href: "/admin/categories", icon: IconFolder },
   { id: "orders", label: "Đơn hàng", href: "/admin/orders", icon: IconShoppingBag },
   { id: "after-sales", label: "Yêu cầu trả hàng", href: "/admin/after-sales", icon: IconRefresh },
+  { id: "exchanges", label: "Yêu cầu đổi hàng", href: "/admin/exchanges", icon: IconRefresh },
   { id: "customers", label: "Khách hàng", href: "/admin/customers", icon: IconUsers },
   { id: "promotions", label: "Khuyến mãi", href: "/admin/promotions", icon: IconTicket },
   { id: "stats", label: "Thống kê", href: "/admin/statistics", icon: IconChartLine },
@@ -59,6 +61,25 @@ export default function AdminSidebar({ active, badgeCounts = {}, className = "" 
 
   const [pendingReturnCount, setPendingReturnCount] = useState(null);
 
+  const [pendingExchangeCount, setPendingExchangeCount] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    adminAfterSalesExchangeService
+      .getExchanges({ status: "PENDING" })
+      .then((requests) => {
+        if (!cancelled) {
+          setPendingExchangeCount(requests.length);
+        }
+      })
+      .catch(() => { });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
 
@@ -88,6 +109,7 @@ export default function AdminSidebar({ active, badgeCounts = {}, className = "" 
     if (pathname.startsWith("/admin/promotions")) return "promotions";
     if (pathname.startsWith("/admin/statistics")) return "stats";
     if (pathname.startsWith("/admin/logs")) return "logs";
+    if (pathname.startsWith("/admin/exchanges")) return "exchanges";
     return "";
   };
 
@@ -115,7 +137,11 @@ export default function AdminSidebar({ active, badgeCounts = {}, className = "" 
                 ? (pendingReturnCount !== null && pendingReturnCount > 0
                   ? String(pendingReturnCount)
                   : null)
-                : item.defaultBadge;
+                : item.id === "exchanges"
+                  ? (pendingExchangeCount !== null && pendingExchangeCount > 0
+                    ? String(pendingExchangeCount)
+                    : null)
+                  : item.defaultBadge;
 
           const innerContent = (
             <>
