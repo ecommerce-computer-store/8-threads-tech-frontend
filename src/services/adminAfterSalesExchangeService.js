@@ -116,15 +116,32 @@ export const adminAfterSalesExchangeService = {
 
 
   async completeExchangeInspection(id, payload) {
+    const targetVariantId = Number(payload.targetVariantId);
+    const acceptedQuantity = Number(payload.acceptedQuantity);
+
+    console.log("Complete exchange inspection payload:", {
+        inspectionNote: payload.inspectionNote,
+        acceptedQuantity,
+        targetVariantId,
+    });
+
+    if (!Number.isInteger(targetVariantId) || targetVariantId <= 0) {
+        throw new Error("Vui lòng chọn phiên bản sản phẩm muốn đổi");
+    }
+
+    if (!Number.isInteger(acceptedQuantity) || acceptedQuantity <= 0) {
+        throw new Error("Số lượng được chấp nhận không hợp lệ");
+    }
+
     const response = await api.put(
         `/api/admin/after-sales/exchanges/${id}/complete-inspection`,
         {
             inspectionNote: payload.inspectionNote,
-            acceptedQuantity: Number(payload.acceptedQuantity),
-            targetVariantId: Number(payload.targetVariantId),
+            acceptedQuantity,
+            targetVariantId,
         }
     );
 
     return response.data?.data || response.data;
-},
+  },
 };
