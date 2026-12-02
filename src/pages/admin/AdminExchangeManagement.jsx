@@ -552,6 +552,7 @@ export default function AdminExchangeManagement() {
 
     const handleCompleteInspection = () => {
         const quantity = Number(acceptedQuantity);
+        const targetVariantId = Number(selectedTargetVariantId);
 
         if (!Number.isInteger(quantity) || quantity < 1) {
             setActionError("Số lượng được chấp nhận phải lớn hơn 0.");
@@ -570,6 +571,16 @@ export default function AdminExchangeManagement() {
             return;
         }
 
+        if (!Number.isInteger(targetVariantId) || targetVariantId <= 0) {
+            setActionError("Vui lòng chọn biến thể sản phẩm mới.");
+            return;
+        }
+
+        if (!pricePreview) {
+            setActionError("Vui lòng xem trước giá đổi trước khi hoàn tất kiểm tra.");
+            return;
+        }
+
         executeAction(
             () =>
                 adminAfterSalesExchangeService.completeExchangeInspection(
@@ -577,6 +588,7 @@ export default function AdminExchangeManagement() {
                     {
                         inspectionNote: inspectionNote.trim(),
                         acceptedQuantity: quantity,
+                        targetVariantId: targetVariantId,
                     }
                 ),
             "Đã hoàn tất kiểm tra và tính tiền chênh lệch đổi hàng."

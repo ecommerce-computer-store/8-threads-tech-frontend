@@ -2,18 +2,63 @@ import { useState } from "react";
 import CancelReasonForm from "../order/CancelReasonForm";
 import ReviewModal from "./ReviewModal";
 import ReturnRequestModal from "../order/ReturnRequestModal";
-import { IconArrowUpRight, IconCheck, IconStar } from "@tabler/icons-react";
+import ReturnProgressModal from "./ReturnProgressModal";
+import {
+  IconArrowBackUp,
+  IconArrowUpRight,
+  IconArrowsExchange,
+  IconCheck,
+  IconChevronRight,
+  IconPackage,
+  IconStar,
+  IconTimeline,
+  IconX,
+} from "@tabler/icons-react";
 
 const formatPrice = (price) => `${Number(price || 0).toLocaleString("vi-VN")} ₫`;
 
-function OrderCard({ order, onCancel, onPay, onOpenReview, onOpenReturn }) {
+// Yêu cầu đã kết thúc theo hướng "không xử lý": cho phép gửi yêu cầu mới
+const CLOSED_WITHOUT_PROCESSING = ["REJECTED", "CANCELLED"];
+
+const TYPE_SHORT = { RETURN: "Trả hàng", EXCHANGE: "Đổi hàng", WARRANTY: "Bảo hành" };
+
+function OrderCard({ order, afterSales = [], onCancel, onPay, onConfirmReceived, onOpenReview, onOpenReturn, onOpenProgress }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [paying, setPaying] = useState(false);
+  const [confirmingReceipt, setConfirmingReceipt] = useState(false);
+  const [receiving, setReceiving] = useState(false);
 
   const detailHref = `/don-hang/${order.orderCode}`;
   const itemCount = order.products.reduce((sum, p) => sum + p.quantity, 0);
   const isDelivered = order.rawStatus === "DELIVERED" || (!order.rawStatus && order.status === "delivered");
+  // Shop đã giao nhưng khách chưa bấm "Đã nhận hàng" (hệ thống tự xác nhận sau 3 ngày)
+  const awaitingReceipt = isDelivered && Boolean(order.canConfirmReceived);
+  // Chỉ khi đã nhận mới được đánh giá, đổi / trả hàng, mua lại
+  const isReceived = isDelivered && !awaitingReceipt;
+
+  const handleConfirmReceived = async () => {
+    setReceiving(true);
+    try {
+      await onConfirmReceived(order.orderCode);
+    } finally {
+      setReceiving(false);
+      setConfirmingReceipt(false);
+    }
+  };
+
+  // Yêu cầu đổi/trả của đơn này (BE đã sắp mới nhất trước)
+  const liveRequests = afterSales.filter((r) => !CLOSED_WITHOUT_PROCESSING.includes(r.status));
+  const approvedRequests = liveRequests.filter((r) => r.status !== "PENDING");
+  const pendingRequests = liveRequests.filter((r) => r.status === "PENDING");
+  // Yêu cầu mới nhất của từng sản phẩm, để hiện dòng trạng thái dưới sản phẩm
+  const latestByItem = {};
+  afterSales.forEach((r) => {
+    if (!latestByItem[r.orderItemId]) latestByItem[r.orderItemId] = r;
+  });
+
+  const openProgress = (requests) =>
+    onOpenProgress({ orderCode: order.orderCode, requests });
 
   const handlePay = async () => {
     setPaying(true);
@@ -45,7 +90,7 @@ function OrderCard({ order, onCancel, onPay, onOpenReview, onOpenReturn }) {
             <div className="order-product-info">
               <strong>{product.name}</strong>
               {product.variant && <span>{product.variant}</span>}
-              {isDelivered && (
+              {isReceived && (
                 <div className="order-item-review-inline">
                   {product.reviewed ? (
                     <span className="order-reviewed-badge">
@@ -74,6 +119,15 @@ function OrderCard({ order, onCancel, onPay, onOpenReview, onOpenReturn }) {
                   )}
                 </div>
               )}
+              {latestByItem[product.id] && (
+                <button
+                  type="button"
+                  className={`after-sales-badge is-${latestByItem[product.id].status.toLowerCase()}`}
+                  onClick={() => openProgress([latestByItem[product.id]])}
+                >
+                  {TYPE_SHORT[latestByItem[product.id].type] || "Hậu mãi"}: {latestByItem[product.id].statusLabel}
+                </button>
+              )}
             </div>
             <span className="order-product-quantity">× {product.quantity}</span>
             <strong className="order-product-price">{formatPrice(product.price * product.quantity)}</strong>
@@ -87,6 +141,23 @@ function OrderCard({ order, onCancel, onPay, onOpenReview, onOpenReturn }) {
           <small>{order.delivery}</small>
         </div>
         <div className="order-actions">
+          {/* Shop đã giao: khách xác nhận đã nhận thì mới mở đánh giá / đổi trả */}
+          {awaitingReceipt && !confirmingReceipt && (
+            <button className="order-button order-button--primary" onClick={() => setConfirmingReceipt(true)}>
+              <IconPackage size={16} /> ĐÃ NHẬN HÀNG
+            </button>
+          )}
+          {awaitingReceipt && confirmingReceipt && (
+            <div className="order-receive-confirm" role="group" aria-label="Xác nhận đã nhận hàng">
+              <span>Bạn đã nhận đủ và đúng sản phẩm?</span>
+              <button className="order-button order-button--secondary" onClick={() => setConfirmingReceipt(false)} disabled={receiving}>
+                CHƯA
+              </button>
+              <button className="order-button order-button--primary" onClick={handleConfirmReceived} disabled={receiving}>
+                {receiving ? "ĐANG XÁC NHẬN..." : "ĐÚNG, ĐÃ NHẬN"}
+              </button>
+            </div>
+          )}
           {order.canPay && (
             <button className="order-button order-button--primary" onClick={handlePay} disabled={paying}>
               {paying ? "ĐANG CHUYỂN..." : "THANH TOÁN"} <IconArrowUpRight />
@@ -108,7 +179,28 @@ function OrderCard({ order, onCancel, onPay, onOpenReview, onOpenReturn }) {
               {detailsOpen ? "ĐÓNG CHI TIẾT" : "XEM CHI TIẾT"}
             </button>
           )}
-          {isDelivered && (
+          {/* Đã duyệt -> xem tiến độ; chờ duyệt -> báo đang chờ; chưa có -> gửi yêu cầu */}
+          {isReceived && approvedRequests.length > 0 && (
+            <button
+              type="button"
+              className="order-button order-button--primary"
+              onClick={() => openProgress([...approvedRequests, ...pendingRequests])}
+            >
+              <IconTimeline size={16} />
+              {approvedRequests[0].type === "EXCHANGE" ? "TIẾN ĐỘ ĐỔI HÀNG" : "TIẾN ĐỘ TRẢ HÀNG"}
+              <span className="order-button-progress">{approvedRequests[0].progressPercent}%</span>
+            </button>
+          )}
+          {isReceived && approvedRequests.length === 0 && pendingRequests.length > 0 && (
+            <button
+              type="button"
+              className="order-button order-button--secondary order-button--waiting"
+              onClick={() => openProgress(pendingRequests)}
+            >
+              ĐÃ GỬI YÊU CẦU · CHỜ DUYỆT
+            </button>
+          )}
+          {isReceived && liveRequests.length === 0 && (
             <button
               type="button"
               className="order-button order-button--secondary"
@@ -123,7 +215,7 @@ function OrderCard({ order, onCancel, onPay, onOpenReview, onOpenReturn }) {
             </button>
           )}
           {order.status === "shipping" && <a className="order-button order-button--primary" href={detailHref}>THEO DÕI ĐƠN <IconArrowUpRight /></a>}
-          {(order.status === "delivered" || order.status === "cancelled") && <a className="order-button order-button--primary" href="/san-pham">MUA LẠI <IconArrowUpRight /></a>}
+          {(isReceived || order.status === "cancelled") && <a className="order-button order-button--primary" href="/san-pham">MUA LẠI <IconArrowUpRight /></a>}
         </div>
       </footer>
 
@@ -140,7 +232,9 @@ function OrderCard({ order, onCancel, onPay, onOpenReview, onOpenReturn }) {
 
 export default function OrdersList({
   orders,
+  afterSalesByOrder = {},
   onCancel,
+  onConfirmReceived,
   onPay,
   onReviewSuccess,
   onAlreadyReviewed,
@@ -148,6 +242,8 @@ export default function OrdersList({
 }) {
   const [reviewTarget, setReviewTarget] = useState(null);
   const [returnTarget, setReturnTarget] = useState(null);
+  const [requestType, setRequestType] = useState(null);
+  const [progressTarget, setProgressTarget] = useState(null);
 
   return (
     <div className="orders-list" data-node-id="12:788">
@@ -156,9 +252,12 @@ export default function OrdersList({
           key={order.id}
           order={{ ...order, nodeId: `12:${790 + index * 10}` }}
           onCancel={onCancel}
+          onConfirmReceived={onConfirmReceived}
           onPay={onPay}
           onOpenReview={setReviewTarget}
+          afterSales={afterSalesByOrder[order.orderCode]}
           onOpenReturn={setReturnTarget}
+          onOpenProgress={setProgressTarget}
         />
       ))}
       {orders.length === 0 && <p className="orders-empty">Không có đơn hàng nào phù hợp.</p>}
@@ -177,13 +276,100 @@ export default function OrdersList({
           onReloadOrder={onReloadOrders}
         />
       )}
-      {returnTarget && (
+      {returnTarget && !requestType && (
+        <div
+          className="review-modal-backdrop"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setReturnTarget(null);
+          }}
+        >
+          <section
+            className="review-modal return-type-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="return-type-title"
+          >
+            <header className="review-modal-header">
+              <div>
+                <span>HỖ TRỢ SAU MUA</span>
+                <h2 id="return-type-title">Đơn #{returnTarget.orderCode}</h2>
+              </div>
+              <button
+                type="button"
+                className="review-modal-close"
+                onClick={() => setReturnTarget(null)}
+                aria-label="Đóng"
+              >
+                <IconX size={18} />
+              </button>
+            </header>
+
+            <div className="review-modal-body">
+              <div className="return-type-intro">
+                <strong>Bạn muốn thực hiện yêu cầu nào?</strong>
+                <p>Chọn hình thức xử lý cho sản phẩm trong đơn hàng.</p>
+              </div>
+
+              <div className="return-type-options">
+                <button
+                  type="button"
+                  className="return-type-option"
+                  onClick={() => setRequestType("RETURN")}
+                >
+                  <span className="return-type-icon"><IconArrowBackUp size={20} /></span>
+                  <span className="return-type-copy">
+                    <strong>Trả hàng / Hoàn tiền</strong>
+                    <small>Gửi sản phẩm về cửa hàng và nhận lại tiền.</small>
+                  </span>
+                  <IconChevronRight size={16} className="return-type-arrow" />
+                </button>
+
+                <button
+                  type="button"
+                  className="return-type-option"
+                  onClick={() => setRequestType("EXCHANGE")}
+                >
+                  <span className="return-type-icon"><IconArrowsExchange size={20} /></span>
+                  <span className="return-type-copy">
+                    <strong>Đổi hàng</strong>
+                    <small>Gửi sản phẩm về cửa hàng và đổi sang sản phẩm khác.</small>
+                  </span>
+                  <IconChevronRight size={16} className="return-type-arrow" />
+                </button>
+              </div>
+
+              <footer className="review-modal-footer">
+                <button
+                  type="button"
+                  className="order-button order-button--secondary"
+                  onClick={() => setReturnTarget(null)}
+                >
+                  HỦY
+                </button>
+              </footer>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {progressTarget && (
+        <ReturnProgressModal
+          orderCode={progressTarget.orderCode}
+          requests={progressTarget.requests}
+          onClose={() => setProgressTarget(null)}
+        />
+      )}
+
+      {returnTarget && requestType && (
         <ReturnRequestModal
           order={returnTarget}
-          onClose={() => setReturnTarget(null)}
-          onSuccess={() => {
-            onReloadOrders?.();
+          requestType={requestType}
+          onClose={() => {
+            setReturnTarget(null);
+            setRequestType(null);
           }}
+          // Giữ modal mở để khách thấy mã yêu cầu; nút trên đơn đổi sang "CHỜ DUYỆT" ngay
+          onSuccess={() => onReloadOrders?.()}
         />
       )}
     </div>

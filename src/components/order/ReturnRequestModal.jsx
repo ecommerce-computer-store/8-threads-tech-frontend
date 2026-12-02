@@ -1,5 +1,11 @@
-import { useState } from "react";
-import { IconX, IconUpload, IconCheck } from "@tabler/icons-react";
+import { useEffect, useMemo, useState } from "react";
+import {
+    IconCheck,
+    IconMinus,
+    IconPhotoPlus,
+    IconPlus,
+    IconX,
+} from "@tabler/icons-react";
 import { afterSalesService } from "../../services/afterSalesService";
 import { authService } from "../../services/authService";
 
@@ -14,9 +20,12 @@ const MAX_IMAGES = 5;
 
 export default function ReturnRequestModal({
     order,
+    requestType = "RETURN",
     onClose,
     onSuccess,
 }) {
+    const isExchange = requestType === "EXCHANGE";
+
     const products = order?.products || [];
 
     const [selectedProductId, setSelectedProductId] = useState(
@@ -35,8 +44,8 @@ export default function ReturnRequestModal({
         (product) => String(product.id) === selectedProductId
     );
 
-    const handleProductChange = (e) => {
-        setSelectedProductId(e.target.value);
+    const handleProductChange = (productId) => {
+        setSelectedProductId(String(productId));
         setQuantity(1);
         setFieldErrors({});
         setGeneralError("");
@@ -48,7 +57,7 @@ export default function ReturnRequestModal({
         setFieldErrors((prev) => ({ ...prev, images: "" }));
         setGeneralError("");
 
-        if (selectedFiles.length > MAX_IMAGES) {
+        if (images.length + selectedFiles.length > MAX_IMAGES) {
             setFieldErrors((prev) => ({
                 ...prev,
                 images: `Chỉ được tải tối đa ${MAX_IMAGES} ảnh.`,
@@ -70,7 +79,29 @@ export default function ReturnRequestModal({
             return;
         }
 
-        setImages(selectedFiles);
+        setImages((prev) => [...prev, ...selectedFiles]);
+        // Cho phép chọn lại đúng tệp vừa xóa
+        e.target.value = "";
+    };
+
+    // Ảnh xem trước; thu hồi URL tạm khi danh sách ảnh đổi hoặc đóng modal
+    const previews = useMemo(
+        () => images.map((file) => URL.createObjectURL(file)),
+        [images]
+    );
+
+    useEffect(
+        () => () => previews.forEach((url) => URL.revokeObjectURL(url)),
+        [previews]
+    );
+
+    const maxQuantity = Number(selectedProduct?.quantity || 1);
+
+    const changeQuantity = (delta) => {
+        setQuantity((prev) =>
+            Math.min(maxQuantity, Math.max(1, Number(prev || 1) + delta))
+        );
+        setFieldErrors((prev) => ({ ...prev, quantity: "" }));
     };
 
     const validate = () => {
@@ -82,7 +113,7 @@ export default function ReturnRequestModal({
         }
 
         if (!selectedProduct || !selectedProduct.id) {
-            errors.orderItemId = "Vui lòng chọn sản phẩm cần trả.";
+            errors.orderItemId = "Vui lòng chọn sản phẩm cần xử lý.";
         }
 
         if (
@@ -90,11 +121,11 @@ export default function ReturnRequestModal({
             Number(quantity) < 1 ||
             Number(quantity) > Number(selectedProduct?.quantity || 0)
         ) {
-            errors.quantity = "Số lượng trả không hợp lệ.";
+            errors.quantity = "Số lượng không hợp lệ.";
         }
 
         if (!reasonCode) {
-            errors.reasonCode = "Vui lòng chọn lý do trả hàng.";
+            errors.reasonCode = "Vui lòng chọn lý do.";
         }
 
         if (!description.trim()) {
@@ -134,17 +165,24 @@ export default function ReturnRequestModal({
         setSubmitting(true);
 
         try {
-            const response = await afterSalesService.createReturnRequest({
+            const payload = {
                 orderCode: order.orderCode,
                 orderItemId: selectedProduct.id,
                 quantity: Number(quantity),
                 reasonCode,
                 description: description.trim(),
                 images,
-            });
+            };
+
+            const response = isExchange
+                ? await afterSalesService.createExchangeRequest(payload)
+                : await afterSalesService.createReturnRequest(payload);
 
             if (!response?.success) {
-                throw new Error(response?.message || "Không thể tạo yêu cầu trả hàng.");
+                throw new Error(
+                    response?.message ||
+                    `Không thể tạo yêu cầu ${isExchange ? "đổi" : "trả"} hàng.`
+                );
             }
 
             setSuccessData(response.data);
@@ -155,7 +193,7 @@ export default function ReturnRequestModal({
             const message =
                 responseData?.message ||
                 error?.message ||
-                "Không thể tạo yêu cầu trả hàng.";
+                `Không thể tạo yêu cầu ${isExchange ? "đổi" : "trả"} hàng.`;
 
             if (status === 401) {
                 authService.logout("/dang-nhap");
@@ -178,30 +216,28 @@ export default function ReturnRequestModal({
 
     if (!order) return null;
 
+    const actionLabel = isExchange ? "đổi hàng" : "trả hàng";
+    const titleLabel = isExchange ? "YÊU CẦU ĐỔI HÀNG" : "YÊU CẦU TRẢ HÀNG";
+
     return (
         <div
             className="review-modal-backdrop"
             onMouseDown={(e) => {
-                if (
-                    e.target === e.currentTarget &&
-                    !submitting
-                ) {
+                if (e.target === e.currentTarget && !submitting) {
                     onClose();
                 }
             }}
         >
             <section
-                className="review-modal"
+                className="review-modal return-modal"
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="return-modal-title"
             >
                 <header className="review-modal-header">
                     <div>
-                        <span>YÊU CẦU TRẢ HÀNG</span>
-                        <h2 id="return-modal-title">
-                            Đơn #{order.orderCode}
-                        </h2>
+                        <span>{titleLabel}</span>
+                        <h2 id="return-modal-title">Đơn #{order.orderCode}</h2>
                     </div>
 
                     <button
@@ -217,22 +253,29 @@ export default function ReturnRequestModal({
 
                 {successData ? (
                     <div className="review-modal-body">
-                        <div className="review-success-banner" role="status">
-                            <IconCheck size={24} />
-                            <strong>Tạo yêu cầu trả hàng thành công!</strong>
+                        <div className="return-success" role="status">
+                            <span className="return-success-icon">
+                                <IconCheck />
+                            </span>
+                            <h3>Đã gửi yêu cầu {actionLabel}</h3>
+                            <p>
+                                8Threads sẽ xem xét và phản hồi sớm. Bạn theo dõi tiến độ
+                                bằng nút trên đơn hàng này.
+                            </p>
                         </div>
 
-                        <div className="review-product">
+                        <div className="return-success-meta">
                             <div>
-                                <strong>Mã yêu cầu</strong>
-                                <span>{successData.requestCode}</span>
+                                <span>Mã yêu cầu</span>
+                                <strong>{successData.requestCode}</strong>
                             </div>
-                        </div>
-
-                        <div className="review-product">
                             <div>
-                                <strong>Trạng thái</strong>
-                                <span>{successData.status || "PENDING"}</span>
+                                <span>Loại</span>
+                                <strong>{isExchange ? "Đổi hàng" : "Trả hàng"}</strong>
+                            </div>
+                            <div>
+                                <span>Trạng thái</span>
+                                <strong className="is-pending">Chờ cửa hàng duyệt</strong>
                             </div>
                         </div>
 
@@ -247,153 +290,196 @@ export default function ReturnRequestModal({
                         </footer>
                     </div>
                 ) : (
-                    <form
-                        className="review-modal-body"
-                        onSubmit={handleSubmit}
-                    >
-                        <div className="review-field-group">
-                            <label htmlFor="return-product">
-                                Sản phẩm cần trả *
-                            </label>
+                    <form className="review-modal-body" onSubmit={handleSubmit} noValidate>
+                        {/* 1. Sản phẩm */}
+                        <fieldset className="return-field">
+                            <legend>
+                                <b>1</b> Sản phẩm cần {actionLabel}
+                            </legend>
 
-                            <select
-                                id="return-product"
-                                className="review-comment"
-                                value={selectedProductId}
-                                onChange={handleProductChange}
-                                disabled={submitting}
-                            >
-                                {products.map((product) => (
-                                    <option
-                                        key={product.id}
-                                        value={product.id}
-                                    >
-                                        {product.name} (Đã mua: {product.quantity})
-                                    </option>
-                                ))}
-                            </select>
+                            <div className="return-product-list" role="radiogroup">
+                                {products.map((product) => {
+                                    const checked = String(product.id) === selectedProductId;
+
+                                    return (
+                                        <button
+                                            key={product.id}
+                                            type="button"
+                                            role="radio"
+                                            aria-checked={checked}
+                                            className={`return-product-option ${checked ? "is-selected" : ""}`}
+                                            onClick={() => handleProductChange(product.id)}
+                                            disabled={submitting}
+                                        >
+                                            <span className="return-product-thumb">
+                                                {product.image ? (
+                                                    <img src={product.image} alt="" />
+                                                ) : (
+                                                    <span>8T</span>
+                                                )}
+                                            </span>
+                                            <span className="return-product-copy">
+                                                <strong>{product.name}</strong>
+                                                <small>
+                                                    {[product.variant, `Đã mua: ${product.quantity}`]
+                                                        .filter(Boolean)
+                                                        .join(" · ")}
+                                                </small>
+                                            </span>
+                                            <span className="return-radio" aria-hidden="true" />
+                                        </button>
+                                    );
+                                })}
+                            </div>
 
                             {fieldErrors.orderItemId && (
-                                <p className="review-field-error">
-                                    {fieldErrors.orderItemId}
-                                </p>
+                                <p className="review-field-error">{fieldErrors.orderItemId}</p>
                             )}
-                        </div>
+                        </fieldset>
 
-                        {selectedProduct && (
-                            <div className="review-product">
-                                <div className="review-product-image">
-                                    <img
-                                        src={selectedProduct.image}
-                                        alt={selectedProduct.name}
+                        {/* 2. Số lượng */}
+                        <fieldset className="return-field">
+                            <legend>
+                                <b>2</b> Số lượng
+                            </legend>
+
+                            <div className="return-quantity-row">
+                                <div className="return-stepper">
+                                    <button
+                                        type="button"
+                                        onClick={() => changeQuantity(-1)}
+                                        disabled={submitting || Number(quantity) <= 1}
+                                        aria-label="Giảm số lượng"
+                                    >
+                                        <IconMinus size={14} />
+                                    </button>
+                                    <input
+                                        id="return-quantity"
+                                        type="number"
+                                        min="1"
+                                        max={maxQuantity}
+                                        step="1"
+                                        value={quantity}
+                                        onChange={(e) => {
+                                            setQuantity(e.target.value);
+                                            setFieldErrors((prev) => ({ ...prev, quantity: "" }));
+                                        }}
+                                        disabled={submitting}
+                                        aria-label={`Số lượng muốn ${actionLabel}`}
                                     />
+                                    <button
+                                        type="button"
+                                        onClick={() => changeQuantity(1)}
+                                        disabled={submitting || Number(quantity) >= maxQuantity}
+                                        aria-label="Tăng số lượng"
+                                    >
+                                        <IconPlus size={14} />
+                                    </button>
                                 </div>
-
-                                <div>
-                                    <strong>{selectedProduct.name}</strong>
-                                    {selectedProduct.variant && (
-                                        <span>{selectedProduct.variant}</span>
-                                    )}
-                                </div>
+                                <span>Tối đa {maxQuantity} sản phẩm</span>
                             </div>
-                        )}
-
-                        <div className="review-field-group">
-                            <label htmlFor="return-quantity">
-                                Số lượng muốn trả *
-                            </label>
-
-                            <input
-                                id="return-quantity"
-                                className="review-comment"
-                                type="number"
-                                min="1"
-                                max={selectedProduct?.quantity || 1}
-                                value={quantity}
-                                onChange={(e) => {
-                                    setQuantity(e.target.value);
-                                    setFieldErrors((prev) => ({
-                                        ...prev,
-                                        quantity: "",
-                                    }));
-                                }}
-                                disabled={submitting}
-                            />
 
                             {fieldErrors.quantity && (
-                                <p className="review-field-error">
-                                    {fieldErrors.quantity}
-                                </p>
+                                <p className="review-field-error">{fieldErrors.quantity}</p>
                             )}
-                        </div>
+                        </fieldset>
 
-                        <div className="review-field-group">
-                            <label htmlFor="return-reason">
-                                Lý do trả hàng *
-                            </label>
+                        {/* 3. Lý do */}
+                        <fieldset className="return-field">
+                            <legend>
+                                <b>3</b> Lý do {actionLabel}
+                            </legend>
 
-                            <select
-                                id="return-reason"
-                                className="review-comment"
-                                value={reasonCode}
-                                onChange={(e) => setReasonCode(e.target.value)}
-                                disabled={submitting}
-                            >
+                            <div className="review-tag-suggestions" role="radiogroup">
                                 {REASONS.map((reason) => (
-                                    <option
+                                    <button
                                         key={reason.value}
-                                        value={reason.value}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={reasonCode === reason.value}
+                                        className={`review-tag-chip ${reasonCode === reason.value ? "is-selected" : ""}`}
+                                        onClick={() => {
+                                            setReasonCode(reason.value);
+                                            setFieldErrors((prev) => ({ ...prev, reasonCode: "" }));
+                                        }}
+                                        disabled={submitting}
                                     >
+                                        {reasonCode === reason.value && <IconCheck size={12} />}
                                         {reason.label}
-                                    </option>
+                                    </button>
                                 ))}
-                            </select>
-                        </div>
-
-                        <div className="review-field-group">
-                            <div className="review-field-head">
-                                <label htmlFor="return-description">
-                                    Mô tả tình trạng sản phẩm *
-                                </label>
-                                <span>{description.length}/2000</span>
                             </div>
+
+                            {fieldErrors.reasonCode && (
+                                <p className="review-field-error">{fieldErrors.reasonCode}</p>
+                            )}
+                        </fieldset>
+
+                        {/* 4. Mô tả */}
+                        <fieldset className="return-field">
+                            <legend>
+                                <b>4</b> Mô tả tình trạng
+                                <span className="return-counter">{description.length}/2000</span>
+                            </legend>
 
                             <textarea
                                 id="return-description"
-                                className="review-comment"
+                                className="return-textarea"
                                 rows={4}
                                 maxLength={2000}
-                                placeholder="Mô tả chi tiết lỗi hoặc vấn đề của sản phẩm..."
+                                placeholder="Ví dụ: phím Enter không nhận sau 2 ngày sử dụng, đã thử cắm cổng USB khác..."
                                 value={description}
                                 onChange={(e) => {
                                     setDescription(e.target.value);
-                                    setFieldErrors((prev) => ({
-                                        ...prev,
-                                        description: "",
-                                    }));
+                                    setFieldErrors((prev) => ({ ...prev, description: "" }));
                                 }}
                                 disabled={submitting}
                             />
 
                             {fieldErrors.description && (
-                                <p className="review-field-error">
-                                    {fieldErrors.description}
-                                </p>
+                                <p className="review-field-error">{fieldErrors.description}</p>
                             )}
-                        </div>
+                        </fieldset>
 
-                        <div className="review-field-group">
-                            <label htmlFor="return-images">
-                                Ảnh minh chứng * (tối đa {MAX_IMAGES} ảnh)
-                            </label>
+                        {/* 5. Ảnh */}
+                        <fieldset className="return-field">
+                            <legend>
+                                <b>5</b> Ảnh minh chứng
+                                <span className="return-counter">
+                                    {images.length}/{MAX_IMAGES}
+                                </span>
+                            </legend>
 
-                            <label
-                                htmlFor="return-images"
-                                className="order-button order-button--secondary"
-                            >
-                                <IconUpload size={16} />
-                                CHỌN ẢNH
-                            </label>
+                            <div className="return-image-grid">
+                                {previews.map((url, index) => (
+                                    <div className="return-image-thumb" key={url}>
+                                        <img src={url} alt={images[index]?.name || ""} />
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setImages((prev) => prev.filter((_, i) => i !== index))
+                                            }
+                                            disabled={submitting}
+                                            aria-label={`Xóa ảnh ${images[index]?.name || index + 1}`}
+                                        >
+                                            <IconX size={12} />
+                                        </button>
+                                    </div>
+                                ))}
+
+                                {images.length < MAX_IMAGES && (
+                                    <label
+                                        htmlFor="return-images"
+                                        className={`return-image-add ${images.length === 0 ? "is-empty" : ""}`}
+                                    >
+                                        <IconPhotoPlus size={20} />
+                                        <span>{images.length === 0 ? "Tải ảnh lên" : "Thêm"}</span>
+                                        {images.length === 0 && (
+                                            <small>Chụp rõ lỗi, tem và hộp sản phẩm</small>
+                                        )}
+                                    </label>
+                                )}
+                            </div>
 
                             <input
                                 id="return-images"
@@ -402,40 +488,13 @@ export default function ReturnRequestModal({
                                 multiple
                                 onChange={handleImageChange}
                                 disabled={submitting}
-                                style={{ display: "none" }}
+                                hidden
                             />
 
-                            {images.length > 0 && (
-                                <div className="review-selected-tags">
-                                    {images.map((image, index) => (
-                                        <span
-                                            className="review-selected-tag"
-                                            key={`${image.name}-${index}`}
-                                        >
-                                            {image.name}
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    setImages((prev) =>
-                                                        prev.filter((_, i) => i !== index)
-                                                    )
-                                                }
-                                                disabled={submitting}
-                                                aria-label={`Xóa ảnh ${image.name}`}
-                                            >
-                                                <IconX size={12} />
-                                            </button>
-                                        </span>
-                                    ))}
-                                </div>
-                            )}
-
                             {fieldErrors.images && (
-                                <p className="review-field-error">
-                                    {fieldErrors.images}
-                                </p>
+                                <p className="review-field-error">{fieldErrors.images}</p>
                             )}
-                        </div>
+                        </fieldset>
 
                         {generalError && (
                             <div className="review-error-banner" role="alert">
@@ -450,7 +509,7 @@ export default function ReturnRequestModal({
                                 onClick={onClose}
                                 disabled={submitting}
                             >
-                                ĐÓNG
+                                HỦY
                             </button>
 
                             <button

@@ -230,3 +230,15 @@
 @media (prefers-reduced-motion: reduce) {
   .order-detail-page *, .order-detail-page *::before, .order-detail-page *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+/* ─── Nút dùng chung với trang Đơn hàng (.order-button cần biến --orders-*) ─── */
+.order-detail-page {
+  --orders-text: var(--detail-text);
+  --orders-border: var(--detail-border);
+  --orders-muted: var(--detail-muted, #929292);
+  --orders-red: var(--detail-red);
+}
+
+/* ─── Đã nhận hàng ─── */
+.order-detail-actions .order-receive-button { width: 100%; min-height: 44px; }
+.order-detail-actions:has(.order-receive-confirm) { display: block; }

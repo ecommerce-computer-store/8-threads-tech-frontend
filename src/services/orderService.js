@@ -28,6 +28,14 @@ export const orderService = {
     return response.data?.data;
   },
 
+  /** Khách xác nhận đã nhận hàng (đơn DELIVERED). Trả về OrderResponse mới. */
+  async confirmReceived(orderCode) {
+    const response = await api.post(
+      `/api/orders/${encodeURIComponent(orderCode)}/confirm-received`
+    );
+    return response.data?.data;
+  },
+
   /** Hủy đơn đang chờ xác nhận. BE hoàn lại tồn kho. */
   async cancelOrder(orderCode, reason) {
     const response = await api.post(

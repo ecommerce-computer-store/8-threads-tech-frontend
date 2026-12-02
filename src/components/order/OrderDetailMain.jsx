@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   IconArrowLeft,
   IconArrowUpRight,
@@ -17,8 +17,6 @@ import thread75 from "../../assets/list-thread-75.png";
 import { authService } from "../../services/authService";
 import CancelReasonForm from "./CancelReasonForm";
 import ReviewModal from "../orders/ReviewModal";
-import AfterSalesItemInfo from "./AfterSalesItemInfo";
-import { afterSalesService } from "../../services/afterSalesService";
 
 const orderSteps = ["Đã tiếp nhận", "Chờ xác nhận", "Đã xác nhận", "Đang giao hàng", "Đã giao hàng"];
 const formatPrice = (price) => `${Number(price || 0).toLocaleString("vi-VN")} ₫`;
@@ -71,7 +69,7 @@ function AccountSidebar() {
   );
 }
 
-function OrderProgress({ status, orderDate }) {
+function OrderProgress({ status, orderDate, awaitingReceipt }) {
   const normalizedStatus = (status || "").toUpperCase();
   const isCancelled = normalizedStatus === "CANCELLED";
 
@@ -82,6 +80,10 @@ function OrderProgress({ status, orderDate }) {
   if (isCancelled) {
     activeStep = -1;
     completedUntil = -1;
+  } else if (normalizedStatus === "DELIVERED" && awaitingReceipt) {
+    // Shop đã giao, chờ khách bấm "Đã nhận hàng"
+    activeStep = 4;
+    completedUntil = 3;
   } else if (normalizedStatus === "DELIVERED") {
     activeStep = -1;
     completedUntil = 4;
@@ -127,7 +129,7 @@ function OrderProgress({ status, orderDate }) {
                 : isComplete
                   ? "Đã xong"
                   : isActive
-                    ? "Đang xử lý"
+                    ? (awaitingReceipt ? "Chờ bạn xác nhận" : "Đang xử lý")
                     : "Chưa diễn ra"}
             </small>
           </div>
@@ -137,31 +139,14 @@ function OrderProgress({ status, orderDate }) {
   );
 }
 
-export default function OrderDetailMain({ order, onCancel, onReloadOrder }) {
+export default function OrderDetailMain({ order, onCancel, onConfirmReceived, onReloadOrder }) {
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [confirmingReceipt, setConfirmingReceipt] = useState(false);
+  const [receiving, setReceiving] = useState(false);
   const [reviewTarget, setReviewTarget] = useState(null);
   const [reviewedItemIds, setReviewedItemIds] = useState([]);
   const [reviewNotice, setReviewNotice] = useState("");
 
-  // Hậu mãi: { [orderItemId]: eligibility }
-  const [afterSales, setAfterSales] = useState({});
-
-  useEffect(() => {
-    if (!order?.orderCode || order.status !== "DELIVERED") return undefined;
-    let alive = true;
-    afterSalesService
-      .getEligibility(order.orderCode)
-      .then((list) => {
-        if (!alive) return;
-        setAfterSales(Object.fromEntries(list.map((e) => [e.orderItemId, e])));
-      })
-      .catch(() => {
-        // Không tải được thì chỉ ẩn phần hậu mãi, không chặn trang đơn hàng
-      });
-    return () => {
-      alive = false;
-    };
-  }, [order?.orderCode, order?.status]);
 
   if (!order) {
     return (
@@ -186,6 +171,22 @@ export default function OrderDetailMain({ order, onCancel, onReloadOrder }) {
 
   const effectiveStatus = order.status || "PENDING";
   const isCancelled = effectiveStatus === "CANCELLED";
+  // Shop đã giao nhưng khách chưa xác nhận: chưa cho đánh giá / đổi trả
+  const awaitingReceipt = effectiveStatus === "DELIVERED" && Boolean(order.canConfirmReceived);
+  const isReceived = effectiveStatus === "DELIVERED" && !awaitingReceipt;
+  const autoReceiveText = order.autoReceiveAt
+    ? new Date(order.autoReceiveAt).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" })
+    : "";
+
+  const handleConfirmReceived = async () => {
+    setReceiving(true);
+    try {
+      await onConfirmReceived?.();
+    } finally {
+      setReceiving(false);
+      setConfirmingReceipt(false);
+    }
+  };
   const orderDate = order.createdAt ? new Date(order.createdAt).toLocaleDateString("vi-VN") : "";
   const items = order.items && order.items.length > 0 ? order.items : [];
   const totalQuantity = order.totalQuantity || items.reduce((sum, item) => sum + (item.quantity || 1), 0);
@@ -224,10 +225,12 @@ export default function OrderDetailMain({ order, onCancel, onReloadOrder }) {
             </div>
             <div className="order-tracking">
               <h2>TIẾN TRÌNH ĐƠN HÀNG</h2>
-              <OrderProgress status={effectiveStatus} orderDate={orderDate} />
+              <OrderProgress status={effectiveStatus} orderDate={orderDate} awaitingReceipt={awaitingReceipt} />
               <p>
                 {isCancelled
                   ? "Đơn hàng đã được hủy."
+                  : awaitingReceipt
+                    ? `Đơn hàng đã được giao. Bấm "Đã nhận hàng" khi bạn đã nhận đủ sản phẩm${autoReceiveText ? ` (hệ thống tự xác nhận lúc ${autoReceiveText})` : ""}.`
                   : effectiveStatus === "DELIVERED"
                     ? "Đơn hàng đã giao thành công đến quý khách."
                     : "8ThreadTech đã tiếp nhận đơn hàng và đang xử lý theo quy trình."}
@@ -265,7 +268,7 @@ export default function OrderDetailMain({ order, onCancel, onReloadOrder }) {
                 reviewedItemIds.includes(product.id)
               );
               const canReview =
-                effectiveStatus === "DELIVERED" &&
+                isReceived &&
                 Boolean(product.id && product.productId);
 
               return (
@@ -276,7 +279,7 @@ export default function OrderDetailMain({ order, onCancel, onReloadOrder }) {
                   <div className="order-detail-product-info">
                     <strong>{product.productName}</strong>
                     <span>{product.selectedOptions || "Bàn phím cơ cao cấp"}</span>
-                    {effectiveStatus === "DELIVERED" && (
+                    {isReceived && (
                       <div className="order-item-review-inline">
                         {isReviewed ? (
                           <span className="order-reviewed-badge">
@@ -303,9 +306,6 @@ export default function OrderDetailMain({ order, onCancel, onReloadOrder }) {
                           )
                         )}
                       </div>
-                    )}
-                    {effectiveStatus === "DELIVERED" && (
-                      <AfterSalesItemInfo eligibility={afterSales[product.id]} />
                     )}
                   </div>
                   <div className="order-detail-quantity">
@@ -398,6 +398,29 @@ export default function OrderDetailMain({ order, onCancel, onReloadOrder }) {
               )}
             </section>
             <div className="order-detail-actions">
+              {awaitingReceipt && (
+                !confirmingReceipt ? (
+                  <button
+                    type="button"
+                    className="order-button order-button--primary order-receive-button"
+                    onClick={() => setConfirmingReceipt(true)}
+                  >
+                    <IconPackage size={16} /> ĐÃ NHẬN HÀNG
+                  </button>
+                ) : (
+                  <div className="order-receive-confirm" role="group" aria-label="Xác nhận đã nhận hàng">
+                    <span>Bạn đã nhận đủ và đúng sản phẩm?</span>
+                    <button type="button" className="order-button order-button--secondary"
+                      onClick={() => setConfirmingReceipt(false)} disabled={receiving}>
+                      CHƯA
+                    </button>
+                    <button type="button" className="order-button order-button--primary"
+                      onClick={handleConfirmReceived} disabled={receiving}>
+                      {receiving ? "ĐANG XÁC NHẬN..." : "ĐÚNG, ĐÃ NHẬN"}
+                    </button>
+                  </div>
+                )
+              )}
               {isCancelled ? null : effectiveStatus === "PENDING" && (
                 <>
                   {!confirmCancel ? (

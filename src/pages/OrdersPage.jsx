@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import Navbar from "../components/common/Navbar";
-import Footer from "../components/landing/Footer";
+import CartFooter from "../components/cart/CartFooter";
 import OrdersHeader from "../components/orders/OrdersHeader";
 import OrdersList from "../components/orders/OrdersList";
 import thread75Image from "../assets/list-thread-75.png";
@@ -17,6 +17,7 @@ import { authService } from "../services/authService";
 import { orderService } from "../services/orderService";
 import { userService } from "../services/userService";
 import { paymentService } from "../services/paymentService";
+import { afterSalesService } from "../services/afterSalesService";
 import { ORDER_FILTERS, getStatusInfo, describePayment } from "../constants/orderStatus";
 import { useCart } from "../hooks/useCart";
 
@@ -92,6 +93,10 @@ function describeOptions(raw) {
 
 // Dòng phụ dưới tổng tiền: hạn thanh toán / lý do hủy / phương thức giao
 function describeDelivery(o) {
+  if (o.canConfirmReceived && o.autoReceiveAt) {
+    const date = new Date(o.autoReceiveAt).toLocaleDateString("vi-VN");
+    return `Đã giao · tự động xác nhận đã nhận vào ${formatTime(o.autoReceiveAt)} ${date}`;
+  }
   if (o.canPay && o.paymentDeadline) {
     return `Thanh toán trước ${formatTime(o.paymentDeadline)} để giữ đơn`;
   }
@@ -117,6 +122,9 @@ function mapOrder(o) {
     payment: describePayment(o.paymentStatus, o.paymentMethod),
     canCancel: Boolean(o.canCancel),
     canPay: Boolean(o.canPay),
+    canConfirmReceived: Boolean(o.canConfirmReceived),
+    received: Boolean(o.received),
+    autoReceiveAt: o.autoReceiveAt || null,
     products: (o.items || []).map((item) => ({
       id: item.id,
       productId: item.productId,
@@ -131,6 +139,15 @@ function mapOrder(o) {
     deliveryAddress: o.deliveryAddress,
     delivery: describeDelivery(o),
   };
+}
+
+// Gom yêu cầu đổi/trả theo mã đơn: { [orderCode]: [request, ...] }
+function groupByOrderCode(requests) {
+  const grouped = {};
+  requests.forEach((r) => {
+    (grouped[r.orderCode] ||= []).push(r);
+  });
+  return grouped;
 }
 
 function getCachedOrders() {
@@ -189,6 +206,18 @@ export default function OrdersPage() {
   // Vừa mua xong thì không hiện cache cũ (thiếu đơn mới / sai trạng thái)
   const [orders, setOrders] = useState(() => (fresh ? [] : getCachedOrders()));
   const [loading, setLoading] = useState(() => fresh || getCachedOrders().length === 0);
+  // Yêu cầu đổi/trả của khách, không cache: trạng thái do ADMIN đổi bất cứ lúc nào
+  const [afterSalesByOrder, setAfterSalesByOrder] = useState({});
+
+  const loadAfterSales = async () => {
+    try {
+      const requests = await afterSalesService.getMyRequests();
+      setAfterSalesByOrder(groupByOrderCode(requests));
+    } catch (err) {
+      // Lỗi thì chỉ không hiện tiến độ, vẫn hiện danh sách đơn
+      console.warn("Không thể tải yêu cầu đổi/trả:", err);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -222,7 +251,8 @@ export default function OrdersPage() {
         window.history.replaceState({}, "");
       }
 
-      // 2. Danh sách đơn
+      // 2. Danh sách đơn (yêu cầu đổi/trả tải song song)
+      loadAfterSales();
       try {
         const data = await userService.getMyOrders();
         if (!active) return;
@@ -266,6 +296,17 @@ export default function OrdersPage() {
     setBanner({ type: "success", text: `Hủy đơn hàng ${orderCode} thành công.` });
   };
 
+  // Khách bấm "Đã nhận hàng": tải lại danh sách vì API trả về OrderResponse khác dạng danh sách
+  const handleConfirmReceived = async (orderCode) => {
+    try {
+      await orderService.confirmReceived(orderCode);
+      await reloadOrders();
+      setBanner({ type: "success", text: `Đã xác nhận nhận đơn ${orderCode}. Bạn có thể đánh giá hoặc yêu cầu đổi/trả nếu cần.` });
+    } catch (err) {
+      setBanner({ type: "error", text: err?.response?.data?.message || err.message || "Không xác nhận được. Vui lòng thử lại." });
+    }
+  };
+
   // Thanh toán lại đơn đang chờ: BE vô hiệu link cũ, tạo link mới
   const handlePay = async (orderCode) => {
     try {
@@ -276,6 +317,7 @@ export default function OrdersPage() {
   };
 
   const reloadOrders = async () => {
+    loadAfterSales();
     try {
       const data = await userService.getMyOrders();
       const mapped = data.map(mapOrder);
@@ -359,8 +401,10 @@ export default function OrdersPage() {
             ) : (
               <OrdersList
                 orders={filteredOrders}
+                afterSalesByOrder={afterSalesByOrder}
                 onCancel={handleCancel}
                 onPay={handlePay}
+                onConfirmReceived={handleConfirmReceived}
                 onReviewSuccess={(orderItemId, msg) =>
                   handleMarkItemReviewed(orderItemId, msg || "Đánh giá sản phẩm thành công.", true)
                 }
@@ -374,7 +418,7 @@ export default function OrdersPage() {
         </section>
       </main>
 
-      <Footer />
+      <CartFooter />
     </div>
   );
 }

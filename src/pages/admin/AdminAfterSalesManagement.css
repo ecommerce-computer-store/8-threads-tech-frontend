@@ -69,3 +69,18 @@
 .asm-page .om-table td {
   vertical-align: middle;
 }
+
+/* ─── Bước hoàn tiền (duyệt qua Telegram) ─── */
+.asm-page .asm-refund-calc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid #2c2c2c; border-radius: 8px; background: #2c2c2c; }
+.asm-page .asm-refund-calc > div { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; background: #0b0b0b; }
+.asm-page .asm-refund-calc span { color: #686868; font-size: 11px; }
+.asm-page .asm-refund-calc strong { color: #d0d0d0; font-size: 13px; font-weight: 600; }
+.asm-page .asm-refund-calc strong.is-max { color: #4ade80; }
+.asm-page .asm-refund-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.asm-page .asm-refund-grid label { display: flex; flex-direction: column; gap: 6px; margin-top: 0; }
+.asm-page .asm-refund-grid .asm-refund-full { grid-column: 1 / -1; }
+.asm-page .asm-refund-grid select.asm-input { appearance: auto; }
+.asm-page .asm-waiting .om-status-actions { margin-top: 12px; }
+@media (max-width: 560px) {
+  .asm-page .asm-refund-grid, .asm-page .asm-refund-calc { grid-template-columns: 1fr; }
+}
