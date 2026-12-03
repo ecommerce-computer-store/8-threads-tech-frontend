@@ -64,11 +64,42 @@ export const adminAfterSalesService = {
     return response.data?.data;
   },
 
-  async completeInspection(id, inspectionNote) {
+  async completeInspection(id, data) {
     const response = await api.put(
-      `/api/admin/after-sales/returns/${id}/complete-inspection`,
-      { inspectionNote }
+        `/api/admin/after-sales/returns/${id}/complete-inspection`,
+        {
+            acceptedQuantity: data.acceptedQuantity,
+            inspectionNote: data.inspectionNote,
+        }
     );
     return response.data?.data;
+  },
+
+  /** Gợi ý số tiền hoàn tối đa (giá x số lượng chấp nhận - voucher phân bổ). */
+  async getRefundPreview(id) {
+    const response = await api.get(`/api/admin/after-sales/returns/${id}/refund-preview`);
+    return response.data?.data;
+  },
+
+  /**
+   * Nhập thông tin chuyển khoản và gửi quản lý duyệt qua Telegram.
+   * Trả về { message, data }: message cho biết Telegram đã gửi được chưa.
+   */
+  async submitRefundInfo(id, form) {
+    const response = await api.put(`/api/admin/after-sales/returns/${id}/refund-info`, {
+      amount: Number(form.amount),
+      method: form.method,
+      bankName: form.bankName.trim(),
+      bankAccountNumber: form.bankAccountNumber.trim(),
+      bankAccountName: form.bankAccountName.trim(),
+      adminNote: form.adminNote?.trim() || null,
+    });
+    return { message: response.data?.message, data: response.data?.data };
+  },
+
+  /** Gửi lại tin duyệt cho quản lý (Telegram lỗi / lỡ xóa tin). */
+  async resendRefundTelegram(id) {
+    const response = await api.post(`/api/admin/after-sales/returns/${id}/refund-telegram`);
+    return { message: response.data?.message, data: response.data?.data };
   },
 };

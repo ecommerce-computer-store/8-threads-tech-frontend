@@ -10,4 +10,9 @@ export const adminSettingsService = {
     const res = await api.put("/api/admin/settings", payload);
     return res.data?.data;
   },
+
+  async sendDailyReportNow() {
+    const res = await api.post("/api/admin/settings/send-daily-report", null, { timeout: 30000 });
+    return res.data;
+  },
 };

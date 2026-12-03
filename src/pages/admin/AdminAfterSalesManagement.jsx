@@ -18,6 +18,7 @@ const STATUS_LABELS = {
     WAITING_RETURN: "Chờ gửi hàng",
     RECEIVED: "Đã nhận hàng",
     INSPECTING: "Đang kiểm tra",
+    WAITING_REFUND_INFO: "Chờ nhập thông tin hoàn tiền",
     WAITING_REFUND_APPROVAL: "Chờ duyệt hoàn tiền",
     REFUND_REJECTED: "Từ chối hoàn tiền",
     COMPLETED: "Hoàn tất",
@@ -31,6 +32,7 @@ const STATUS_CLASS = {
     WAITING_RETURN: "pending",
     RECEIVED: "info",
     INSPECTING: "info",
+    WAITING_REFUND_INFO: "pending",
     WAITING_REFUND_APPROVAL: "pending",
     REFUND_REJECTED: "danger",
     COMPLETED: "success",
@@ -54,7 +56,8 @@ const STATUS_TABS = [
     { key: "WAITING_RETURN", label: "Chờ gửi hàng" },
     { key: "RECEIVED", label: "Đã nhận hàng" },
     { key: "INSPECTING", label: "Đang kiểm tra" },
-    { key: "WAITING_REFUND_APPROVAL", label: "Chờ hoàn tiền" },
+    { key: "WAITING_REFUND_INFO", label: "Nhập hoàn tiền" },
+    { key: "WAITING_REFUND_APPROVAL", label: "Chờ sếp duyệt" },
     { key: "COMPLETED", label: "Hoàn tất" },
     { key: "CLOSED", label: "Từ chối / Hủy" }, // gộp REJECTED, REFUND_REJECTED, CANCELLED
 ];
@@ -63,6 +66,33 @@ const CLOSED_STATUSES = ["REJECTED", "REFUND_REJECTED", "CANCELLED"];
 const TERMINAL_STATUSES = [...CLOSED_STATUSES, "COMPLETED", "WAITING_RETURN"];
 
 const PAGE_SIZE = 10;
+
+const REFUND_METHODS = [
+    { value: "BANK_TRANSFER", label: "Chuyển khoản ngân hàng" },
+    { value: "MOMO", label: "Ví MoMo" },
+    { value: "VNPAY", label: "VNPAY" },
+];
+
+const REFUND_STATUS_LABELS = {
+    PENDING: "Chờ quản lý duyệt",
+    PROCESSING: "Đang xử lý",
+    SUCCESS: "Quản lý đã duyệt",
+    FAILED: "Quản lý từ chối",
+};
+
+const EMPTY_REFUND_FORM = {
+    amount: "",
+    method: "BANK_TRANSFER",
+    bankName: "",
+    bankAccountNumber: "",
+    bankAccountName: "",
+    adminNote: "",
+};
+
+const fmtMoney = (value) =>
+    value === null || value === undefined || value === ""
+        ? "—"
+        : `${Number(value).toLocaleString("vi-VN")} ₫`;
 
 /* ─────────────────────────── Hàm phụ ─────────────────────────── */
 
@@ -142,6 +172,11 @@ export default function AdminAfterSalesManagement() {
     const [rejectReason, setRejectReason] = useState("");
     const [returnTrackingCode, setReturnTrackingCode] = useState("");
     const [inspectionNote, setInspectionNote] = useState("");
+    const [acceptedQuantity, setAcceptedQuantity] = useState("");
+    // Bước hoàn tiền
+    const [refundForm, setRefundForm] = useState(EMPTY_REFUND_FORM);
+    const [refundPreview, setRefundPreview] = useState(null);
+    const [editingRefund, setEditingRefund] = useState(false);
 
     /* ── tải danh sách: lấy tất cả 1 lần, lọc ở FE ── */
     const loadRequests = useCallback(async () => {
@@ -220,7 +255,7 @@ export default function AdminAfterSalesManagement() {
             { label: "Tổng yêu cầu", value: requests.length, note: "Tất cả loại", Icon: IconReceipt2 },
             { label: "Chờ duyệt", value: count(["PENDING"]), note: "Cần xử lý sớm", Icon: IconClockHour3, alert: true },
             { label: "Đang xử lý", value: count(["APPROVED", "WAITING_RETURN", "RECEIVED", "INSPECTING"]), note: "Chờ hàng về / đang kiểm tra", Icon: IconPackageImport },
-            { label: "Chờ hoàn tiền", value: count(["WAITING_REFUND_APPROVAL"]), note: "Chờ quản lý quyết định", Icon: IconRefresh },
+            { label: "Chờ hoàn tiền", value: count(["WAITING_REFUND_INFO", "WAITING_REFUND_APPROVAL"]), note: "Nhập thông tin / chờ quản lý duyệt", Icon: IconRefresh },
         ];
     }, [requests]);
 
@@ -230,6 +265,9 @@ export default function AdminAfterSalesManagement() {
         setRejectReason("");
         setReturnTrackingCode("");
         setInspectionNote("");
+        setAcceptedQuantity("");
+        setRefundForm(EMPTY_REFUND_FORM);
+        setEditingRefund(false);
         setActionError("");
     };
 
@@ -258,8 +296,8 @@ export default function AdminAfterSalesManagement() {
         try {
             setSubmitting(true);
             setActionError("");
-            await action();
-            setNotice(successMessage);
+            const result = await action();
+            setNotice(result?.message || successMessage);
             resetActionForms();
             const [detail] = await Promise.all([
                 adminAfterSalesService.getReturnDetail(selectedRequest.id),
@@ -294,15 +332,105 @@ export default function AdminAfterSalesManagement() {
         executeAction(() => adminAfterSalesService.inspectReturn(selectedRequest.id, inspectionNote), "Đã bắt đầu kiểm tra sản phẩm.");
 
     const handleCompleteInspection = () => {
+        const quantity = Number(acceptedQuantity);
+
+        if (acceptedQuantity === "" || !Number.isInteger(quantity)) {
+            setActionError("Vui lòng nhập số lượng được chấp nhận.");
+            return;
+        }
+
+        if (quantity < 1 || quantity > selectedRequest.quantity) {
+            setActionError(
+                `Số lượng được chấp nhận phải từ 1 đến ${selectedRequest.quantity}.`
+            );
+            return;
+        }
+
         if (!inspectionNote.trim()) {
             setActionError("Vui lòng nhập kết luận kiểm tra sản phẩm.");
             return;
         }
+
         executeAction(
-            () => adminAfterSalesService.completeInspection(selectedRequest.id, inspectionNote),
-            "Đã hoàn tất kiểm tra. Yêu cầu đang chờ quản lý quyết định hoàn tiền."
+            () => adminAfterSalesService.completeInspection(
+                selectedRequest.id,
+                {
+                    acceptedQuantity: quantity,
+                    inspectionNote: inspectionNote.trim(),
+                }
+            ),
+            "Đã hoàn tất kiểm tra. Hãy nhập thông tin chuyển khoản hoàn tiền."
         );
     };
+
+    /* ── bước hoàn tiền ── */
+    const refundStep = selectedRequest?.status === "WAITING_REFUND_INFO"
+        || selectedRequest?.status === "WAITING_REFUND_APPROVAL";
+
+    // Tải gợi ý số tiền khi mở yêu cầu đang ở bước hoàn tiền
+    useEffect(() => {
+        if (!selectedRequest?.id || !refundStep) {
+            setRefundPreview(null);
+            return undefined;
+        }
+        let alive = true;
+        adminAfterSalesService
+            .getRefundPreview(selectedRequest.id)
+            .then((preview) => {
+                if (!alive) return;
+                setRefundPreview(preview);
+                // Điền sẵn: số tiền tối đa, hoặc thông tin đã nhập trước đó khi sửa lại
+                setRefundForm((form) => ({
+                    ...form,
+                    amount: form.amount || selectedRequest.refundAmount || preview?.maxRefundAmount || "",
+                    method: selectedRequest.refundMethod || form.method,
+                    bankName: form.bankName || selectedRequest.bankName || "",
+                    bankAccountNumber: form.bankAccountNumber || selectedRequest.bankAccountNumber || "",
+                    bankAccountName: form.bankAccountName || selectedRequest.bankAccountName || "",
+                }));
+            })
+            .catch((err) => alive && setActionError(getErrorMessage(err)));
+        return () => {
+            alive = false;
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [selectedRequest?.id, selectedRequest?.status]);
+
+    const updateRefundForm = (field) => (e) =>
+        setRefundForm((form) => ({ ...form, [field]: e.target.value }));
+
+    const handleSubmitRefund = () => {
+        const amount = Number(refundForm.amount);
+        const max = Number(refundPreview?.maxRefundAmount ?? Infinity);
+
+        if (!amount || amount <= 0) {
+            setActionError("Vui lòng nhập số tiền hoàn hợp lệ.");
+            return;
+        }
+        if (amount > max) {
+            setActionError(`Số tiền hoàn không được vượt quá ${fmtMoney(max)}.`);
+            return;
+        }
+        if (!refundForm.bankName.trim() || !refundForm.bankAccountNumber.trim() || !refundForm.bankAccountName.trim()) {
+            setActionError("Vui lòng nhập đủ ngân hàng, số tài khoản và chủ tài khoản.");
+            return;
+        }
+        if (!/^[0-9 ]{6,30}$/.test(refundForm.bankAccountNumber.trim())) {
+            setActionError("Số tài khoản chỉ gồm chữ số (6-30 ký tự).");
+            return;
+        }
+
+        executeAction(
+            () => adminAfterSalesService.submitRefundInfo(selectedRequest.id, refundForm),
+            "Đã gửi đề nghị hoàn tiền cho quản lý."
+        );
+    };
+
+    const handleResendTelegram = () =>
+        executeAction(
+            () => adminAfterSalesService.resendRefundTelegram(selectedRequest.id),
+            "Đã gửi lại tin duyệt qua Telegram."
+        );
 
     /* ─────────────────────────── Giao diện ─────────────────────────── */
 
@@ -606,6 +734,20 @@ export default function AdminAfterSalesManagement() {
                                         </div>
                                     )}
 
+                                    {selectedRequest.refundCode && (
+                                        <div className="om-dialog-section">
+                                            <p className="om-section-label">Hoàn tiền · {selectedRequest.refundCode}</p>
+                                            <div className="om-info-rows">
+                                                <InfoRow label="Trạng thái" value={REFUND_STATUS_LABELS[selectedRequest.refundStatus] || selectedRequest.refundStatus} />
+                                                <InfoRow label="Số tiền" value={fmtMoney(selectedRequest.refundAmount)} />
+                                                <InfoRow label="Phương thức" value={REFUND_METHODS.find((m) => m.value === selectedRequest.refundMethod)?.label || selectedRequest.refundMethod} />
+                                                <InfoRow label="Ngân hàng" value={selectedRequest.bankName} />
+                                                <InfoRow label="Số tài khoản" value={selectedRequest.bankAccountNumber} />
+                                                <InfoRow label="Chủ tài khoản" value={selectedRequest.bankAccountName} />
+                                            </div>
+                                        </div>
+                                    )}
+
                                     {/* Thao tác theo trạng thái */}
                                     <div className="om-status-panel">
                                         <p className="om-section-label">Thao tác xử lý</p>
@@ -665,13 +807,58 @@ export default function AdminAfterSalesManagement() {
 
                                         {selectedRequest.status === "INSPECTING" && (
                                             <div className="after-sales-action-form">
-                                                <p className="om-status-terminal">Nhập kết luận kiểm tra. Sau đó yêu cầu chuyển sang chờ quản lý quyết định hoàn tiền.</p>
-                                                <label htmlFor="asm-conclusion">Kết luận kiểm tra</label>
-                                                <textarea id="asm-conclusion" className="om-textarea" rows={4} value={inspectionNote}
-                                                    onChange={(e) => setInspectionNote(e.target.value)} placeholder="Nhập kết quả kiểm tra sản phẩm..." />
+                                                <p className="om-status-terminal">
+                                                    Nhập số lượng sản phẩm được chấp nhận và kết luận kiểm tra.
+                                                    Sau đó nhập thông tin chuyển khoản để gửi quản lý duyệt.
+                                                </p>
+
+                                                <label htmlFor="asm-accepted-quantity">
+                                                    Số lượng khách yêu cầu: {selectedRequest.quantity}
+                                                </label>
+
+                                                <label htmlFor="asm-accepted-quantity">
+                                                    Số lượng được chấp nhận
+                                                </label>
+
+                                                <input
+                                                    id="asm-accepted-quantity"
+                                                    type="number"
+                                                    className="om-textarea asm-input"
+                                                    min="1"
+                                                    max={selectedRequest.quantity}
+                                                    step="1"
+                                                    value={acceptedQuantity}
+                                                    onChange={(e) => setAcceptedQuantity(e.target.value)}
+                                                    placeholder="Nhập số lượng được chấp nhận..."
+                                                />
+
+                                                <label htmlFor="asm-conclusion">
+                                                    Kết luận kiểm tra
+                                                </label>
+
+                                                <textarea
+                                                    id="asm-conclusion"
+                                                    className="om-textarea"
+                                                    rows={4}
+                                                    value={inspectionNote}
+                                                    onChange={(e) => setInspectionNote(e.target.value)}
+                                                    placeholder="Nhập kết quả kiểm tra sản phẩm..."
+                                                />
+
                                                 <div className="om-status-actions">
-                                                    <button className="om-button" onClick={handleCompleteInspection} disabled={submitting || !inspectionNote.trim()}>
-                                                        {submitting && <IconLoader2 size={14} className="om-spin" />}Hoàn tất kiểm tra
+                                                    <button
+                                                        className="om-button"
+                                                        onClick={handleCompleteInspection}
+                                                        disabled={
+                                                            submitting ||
+                                                            acceptedQuantity === "" ||
+                                                            !inspectionNote.trim()
+                                                        }
+                                                    >
+                                                        {submitting && (
+                                                            <IconLoader2 size={14} className="om-spin" />
+                                                        )}
+                                                        Hoàn tất kiểm tra
                                                     </button>
                                                 </div>
                                             </div>
@@ -679,8 +866,93 @@ export default function AdminAfterSalesManagement() {
 
                                         {selectedRequest.status === "WAITING_REFUND_APPROVAL" && (
                                             <div className="asm-waiting">
-                                                <strong>Đang chờ quản lý quyết định hoàn tiền</strong>
-                                                <p>Kết quả kiểm tra đã được gửi đến quản lý qua Telegram. ADMIN không quyết định hoàn tiền tại trang này.</p>
+                                                <strong>Đang chờ quản lý duyệt hoàn tiền qua Telegram</strong>
+                                                <p>
+                                                    Quản lý bấm Chấp nhận / Từ chối trên Telegram, trạng thái sẽ tự cập nhật.
+                                                    ADMIN không quyết định hoàn tiền tại trang này.
+                                                </p>
+                                                <div className="om-status-actions">
+                                                    <button className="om-button" onClick={handleResendTelegram} disabled={submitting}>
+                                                        {submitting && <IconLoader2 size={14} className="om-spin" />}Gửi lại Telegram
+                                                    </button>
+                                                    {!editingRefund && (
+                                                        <button className="om-button" onClick={() => setEditingRefund(true)} disabled={submitting}>
+                                                            Sửa thông tin hoàn tiền
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {(selectedRequest.status === "WAITING_REFUND_INFO"
+                                            || (selectedRequest.status === "WAITING_REFUND_APPROVAL" && editingRefund)) && (
+                                            <div className="after-sales-action-form asm-refund-form">
+                                                <p className="om-status-terminal">
+                                                    Nhập thông tin chuyển khoản cho khách. Thông tin sẽ được gửi cho quản lý
+                                                    duyệt qua Telegram{editingRefund ? "; tin nhắn cũ sẽ hết hiệu lực" : ""}.
+                                                </p>
+
+                                                {refundPreview && (
+                                                    <div className="asm-refund-calc">
+                                                        <div><span>Giá × SL chấp nhận</span><strong>{fmtMoney(refundPreview.unitPrice)} × {refundPreview.acceptedQuantity}</strong></div>
+                                                        <div><span>Voucher phân bổ</span><strong>−{fmtMoney(refundPreview.discountAmount)}</strong></div>
+                                                        <div><span>Tối đa được hoàn</span><strong className="is-max">{fmtMoney(refundPreview.maxRefundAmount)}</strong></div>
+                                                    </div>
+                                                )}
+
+                                                {refundPreview && !refundPreview.telegramConfigured && (
+                                                    <div className="om-inline-error">
+                                                        <IconAlertCircle size={14} />
+                                                        <span>BE chưa cấu hình Telegram (bot token / chat ID quản lý) nên chưa gửi duyệt được.</span>
+                                                    </div>
+                                                )}
+
+                                                <div className="asm-refund-grid">
+                                                    <label>
+                                                        Số tiền hoàn (₫)
+                                                        <input type="number" className="om-textarea asm-input" min="1" step="1000"
+                                                            max={refundPreview?.maxRefundAmount || undefined}
+                                                            value={refundForm.amount} onChange={updateRefundForm("amount")} />
+                                                    </label>
+                                                    <label>
+                                                        Phương thức
+                                                        <select className="om-textarea asm-input" value={refundForm.method} onChange={updateRefundForm("method")}>
+                                                            {REFUND_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+                                                        </select>
+                                                    </label>
+                                                    <label>
+                                                        Ngân hàng / Ví
+                                                        <input className="om-textarea asm-input" value={refundForm.bankName}
+                                                            onChange={updateRefundForm("bankName")} placeholder="VD: Vietcombank" />
+                                                    </label>
+                                                    <label>
+                                                        Số tài khoản / SĐT ví
+                                                        <input className="om-textarea asm-input" inputMode="numeric" value={refundForm.bankAccountNumber}
+                                                            onChange={updateRefundForm("bankAccountNumber")} placeholder="VD: 0123456789" />
+                                                    </label>
+                                                    <label className="asm-refund-full">
+                                                        Chủ tài khoản
+                                                        <input className="om-textarea asm-input" value={refundForm.bankAccountName}
+                                                            onChange={updateRefundForm("bankAccountName")} placeholder="VD: NGUYEN VAN A" />
+                                                    </label>
+                                                    <label className="asm-refund-full">
+                                                        Ghi chú cho quản lý (không bắt buộc)
+                                                        <textarea className="om-textarea" rows={2} value={refundForm.adminNote}
+                                                            onChange={updateRefundForm("adminNote")} placeholder="VD: khách đã xác nhận số tài khoản qua điện thoại" />
+                                                    </label>
+                                                </div>
+
+                                                <div className="om-status-actions">
+                                                    {editingRefund && (
+                                                        <button className="om-button" onClick={() => setEditingRefund(false)} disabled={submitting}>
+                                                            Hủy sửa
+                                                        </button>
+                                                    )}
+                                                    <button className="om-button" onClick={handleSubmitRefund} disabled={submitting}>
+                                                        {submitting && <IconLoader2 size={14} className="om-spin" />}
+                                                        {editingRefund ? "Cập nhật và gửi lại quản lý" : "Gửi quản lý duyệt qua Telegram"}
+                                                    </button>
+                                                </div>
                                             </div>
                                         )}
 

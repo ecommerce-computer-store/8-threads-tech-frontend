@@ -18,10 +18,22 @@ import {
   IconShoppingBag,
   IconTrendingDown,
   IconTrendingUp,
+  IconTruck,
   IconWallet,
 } from '@tabler/icons-react';
 import AdminSidebar from '../../components/admin/AdminSidebar.jsx';
 import { adminStatisticsService } from '../../services/adminStatisticsService.js';
+import {
+  formatAxisMillion,
+  formatDay,
+  formatFullDate,
+  formatMoney,
+  formatNumber,
+  formatPercent,
+  METRIC_DEFINITIONS,
+  niceCountStep,
+  niceStep,
+} from '../../utils/adminMetrics.js';
 import fallbackImage from '../../assets/list-thread-75.png';
 import './AdminStatistics.css';
 
@@ -39,7 +51,7 @@ const VIEW_TABS = [
   { key: 'after-sales', label: 'Đổi trả & Hoàn tiền' },
 ];
 
-const CATEGORY_COLORS = ['#f02b24', '#f47e74', '#96504b', '#51413f', '#3a3a3a'];
+const CATEGORY_COLORS = ['#f02b24', '#f47e74', '#96504b', '#d97706', '#3b82f6', '#22c55e', '#a855f7', '#51413f'];
 
 const PAYMENT_LABELS = {
   VNPAY: 'VNPay',
@@ -58,24 +70,6 @@ const REASON_LABELS = {
   WRONG_ITEM: 'Giao sai sản phẩm',
   DAMAGED_IN_SHIPPING: 'Hư hỏng khi vận chuyển',
   NOT_AS_DESCRIBED: 'Không đúng mô tả',
-};
-
-const formatMoney = (value) => `${Math.round(Number(value) || 0).toLocaleString('vi-VN')} ₫`;
-const formatNumber = (value) => (Number(value) || 0).toLocaleString('vi-VN');
-const formatPercent = (value) => `${(Number(value) || 0).toFixed(1).replace('.', ',')}%`;
-const formatMillion = (value) =>
-  (Number(value || 0) / 1_000_000).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
-
-const formatDay = (iso) => {
-  if (!iso) return '';
-  const [, m, d] = String(iso).split('-');
-  return `${d}/${m}`;
-};
-
-const formatFullDate = (iso) => {
-  if (!iso) return '';
-  const [y, m, d] = String(iso).split('-');
-  return `${d}/${m}/${y}`;
 };
 
 const formatDateTime = (iso) => {
@@ -97,23 +91,7 @@ function toIsoDate(date) {
   return `${yyyy}-${mm}-${dd}`;
 }
 
-function niceStep(raw) {
-  if (raw <= 0) return 1_000_000;
-  const pow = 10 ** Math.floor(Math.log10(raw));
-  const n = raw / pow;
-  const step = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
-  return step * pow;
-}
-
-function niceCountStep(raw) {
-  if (raw <= 0) return 5;
-  const pow = 10 ** Math.floor(Math.log10(raw));
-  const n = raw / pow;
-  const step = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
-  return Math.max(1, step * pow);
-}
-
-function MetricCard({ label, value, metric, icon: Icon, hint, invertTrend = false }) {
+function MetricCard({ label, value, metric, icon: Icon, definition, invertTrend = false }) {
   const change = metric?.changePercent;
   const hasChange = change !== null && change !== undefined;
   const isPositive = hasChange && change > 0;
@@ -136,20 +114,23 @@ function MetricCard({ label, value, metric, icon: Icon, hint, invertTrend = fals
         <Icon size={17} stroke={1.5} />
       </div>
       <strong>{value}</strong>
+      {definition && <p className="stats-metric-def">{definition}</p>}
       <div className={trendClass}>
-        {isNeutral ? (
-          <IconMinus size={13} />
-        ) : isPositive ? (
-          <IconTrendingUp size={13} />
+        {hasChange ? (
+          <>
+            {isNeutral ? (
+              <IconMinus size={13} />
+            ) : isPositive ? (
+              <IconTrendingUp size={13} />
+            ) : (
+              <IconTrendingDown size={13} />
+            )}
+            <b>{`${change > 0 ? '+' : ''}${change.toFixed(1).replace('.', ',')}%`}</b>
+            <span>so với kỳ trước</span>
+          </>
         ) : (
-          <IconTrendingDown size={13} />
+          <span>Chưa có dữ liệu kỳ trước</span>
         )}
-        <b>
-          {hasChange
-            ? `${change > 0 ? '+' : ''}${change.toFixed(1).replace('.', ',')}%`
-            : '—'}
-        </b>
-        <span>{hint || 'so với kỳ trước'}</span>
       </div>
     </article>
   );
@@ -209,9 +190,9 @@ function RevenueAndOrdersChart({ dailyStats, fromDate, toDate }) {
     <section className="stats-panel stats-revenue">
       <div className="stats-panel-heading">
         <div>
-          <h2>Doanh thu &amp; đơn hàng theo ngày</h2>
+          <h2>Doanh thu gộp &amp; đơn hàng theo ngày</h2>
           <p>
-            {fromDate ? `${formatFullDate(fromDate)} – ${formatFullDate(toDate)}` : '...'} • Triệu đồng / Đơn hàng
+            {fromDate ? `${formatFullDate(fromDate)} – ${formatFullDate(toDate)}` : '...'} • Đơn vị: VND / Đơn hàng
           </p>
         </div>
       </div>
@@ -223,7 +204,7 @@ function RevenueAndOrdersChart({ dailyStats, fromDate, toDate }) {
 
       <div className="stats-chart-area" role="img" aria-label="Biểu đồ doanh thu và đơn hàng theo ngày">
         <div className="stats-left-axis">
-          {chart.revAxis.map((v, i) => <span key={i}>{formatMillion(v)}</span>)}
+          {chart.revAxis.map((v, i) => <span key={i}>{formatAxisMillion(v)}</span>)}
         </div>
 
         <div className="stats-plot" onMouseLeave={() => setHoveredIdx(null)}>
@@ -307,50 +288,62 @@ function RevenueAndOrdersChart({ dailyStats, fromDate, toDate }) {
   );
 }
 
-function CategoryChart({ categories }) {
-  const totalRevenue = (categories || []).reduce((sum, c) => sum + Number(c.revenue || 0), 0);
+function CategoryChart({ categories, grossRevenue, revenueBreakdown }) {
+  const activeCategories = useMemo(
+    () => (categories || []).filter((c) => Number(c.revenue || 0) > 0),
+    [categories]
+  );
+  const totalRevenue = activeCategories.reduce((sum, c) => sum + Number(c.revenue || 0), 0);
+  const gross = Number(revenueBreakdown?.grossRevenue ?? grossRevenue ?? 0);
+  const discount = Number(revenueBreakdown?.discountAmount ?? 0);
+  const shipping = Number(revenueBreakdown?.shippingFee ?? 0);
+  const showReconciliation =
+    (revenueBreakdown != null && (Math.round(discount) !== 0 || Math.round(shipping) !== 0)) ||
+    (grossRevenue !== undefined && grossRevenue !== null && Math.round(gross - totalRevenue) !== 0);
 
   const gradient = useMemo(() => {
-    if (!categories || categories.length === 0 || totalRevenue <= 0) {
+    if (activeCategories.length === 0 || totalRevenue <= 0) {
       return '#222';
     }
     let acc = 0;
-    const stops = categories.slice(0, 5).map((cat, idx) => {
-      const start = acc;
+    const stops = [];
+    activeCategories.forEach((cat, idx) => {
       const share = Number(cat.sharePercent) || 0;
+      if (share <= 0) return;
+      const start = acc;
       acc += share;
       const color = CATEGORY_COLORS[idx % CATEGORY_COLORS.length];
-      return `${color} ${start.toFixed(1)}% ${Math.min(100, acc).toFixed(1)}%`;
+      stops.push(`${color} ${start.toFixed(1)}% ${Math.min(100, acc).toFixed(1)}%`);
     });
     if (acc < 100) {
       stops.push(`#2c2c2c ${acc.toFixed(1)}% 100%`);
     }
-    return `conic-gradient(${stops.join(', ')})`;
-  }, [categories, totalRevenue]);
+    return stops.length > 0 ? `conic-gradient(${stops.join(', ')})` : '#222';
+  }, [activeCategories, totalRevenue]);
 
   return (
     <section className="stats-panel stats-category">
       <div className="stats-panel-heading">
         <div>
-          <h2>Doanh thu theo danh mục</h2>
-          <p>Tỷ trọng trên tổng doanh thu sản phẩm</p>
+          <h2>Tiền hàng theo danh mục</h2>
+          <p>Phân bổ tiền hàng (chưa gồm giảm giá &amp; phí ship)</p>
         </div>
       </div>
 
       <div className="stats-donut-wrap">
         <div className="stats-donut" style={{ background: gradient }}>
           <div>
-            <strong>{formatMillion(totalRevenue)}</strong>
-            <span>triệu đồng</span>
+            <strong className="stats-donut-money">{formatMoney(totalRevenue)}</strong>
+            <span>Tổng tiền hàng</span>
           </div>
         </div>
       </div>
 
-      {(!categories || categories.length === 0) ? (
+      {activeCategories.length === 0 ? (
         <p className="stats-empty-inline">Chưa có dữ liệu bán hàng theo danh mục.</p>
       ) : (
         <ul className="stats-category-list">
-          {categories.slice(0, 5).map((cat, idx) => (
+          {activeCategories.map((cat, idx) => (
             <li key={cat.categoryId ?? cat.categoryName}>
               <span className="stats-category-name">
                 <i style={{ background: CATEGORY_COLORS[idx % CATEGORY_COLORS.length] }} />
@@ -361,6 +354,31 @@ function CategoryChart({ categories }) {
             </li>
           ))}
         </ul>
+      )}
+
+      {showReconciliation && (
+        <div className="stats-category-reconcile">
+          <div>
+            <span>Tổng tiền hàng</span>
+            <strong>{formatMoney(totalRevenue)}</strong>
+          </div>
+          {Math.round(discount) !== 0 && (
+            <div>
+              <span>Giảm giá / Khuyến mãi</span>
+              <strong>−{formatMoney(discount)}</strong>
+            </div>
+          )}
+          {Math.round(shipping) !== 0 && (
+            <div>
+              <span>Phí vận chuyển</span>
+              <strong>+{formatMoney(shipping)}</strong>
+            </div>
+          )}
+          <div className="total">
+            <span>Doanh thu gộp</span>
+            <strong>{formatMoney(gross)}</strong>
+          </div>
+        </div>
       )}
     </section>
   );
@@ -450,7 +468,7 @@ function OrderStatusAndPaymentSection({ orderStatusSummary, paymentMethods }) {
   );
 }
 
-function AfterSalesSection({ afterSales }) {
+function AfterSalesSection({ afterSales, validOrders }) {
   if (!afterSales) return null;
 
   const {
@@ -468,6 +486,13 @@ function AfterSalesSection({ afterSales }) {
     reasons,
     topProducts,
   } = afterSales;
+
+  const decidedRequests = Number(completedRequests || 0) + Number(rejectedOrCancelledRequests || 0);
+  const priceDiff = Number(exchanges?.totalPriceDifference || 0);
+  const totalRefunded = Number(refunds?.totalRefundedAmount || 0);
+  const pendingRefundCount = Number(refunds?.pendingCount || 0);
+  const failedRefundCount = Number(refunds?.failedCount || 0);
+  const successRefundCount = Number(refunds?.successCount || 0);
 
   return (
     <section className="stats-after-sales">
@@ -489,13 +514,13 @@ function AfterSalesSection({ afterSales }) {
       <div className="stats-metrics stats-metrics-4">
         <article className="stats-metric">
           <div className="stats-metric-label">
-            <span>Tổng yêu cầu hậu mãi</span>
+            <span>Tổng phiếu hậu mãi</span>
             <IconRefresh size={17} stroke={1.5} />
           </div>
           <strong>{formatNumber(totalRequests)}</strong>
           <div className="stats-comparison neutral">
             <span>
-              {formatNumber(returnRequests)} trả hàng · {formatNumber(exchangeRequests)} đổi hàng
+              {formatNumber(returnRequests)} phiếu trả · {formatNumber(exchangeRequests)} phiếu đổi
               {warrantyRequests > 0 ? ` · ${formatNumber(warrantyRequests)} bảo hành` : ''}
             </span>
           </div>
@@ -508,7 +533,10 @@ function AfterSalesSection({ afterSales }) {
           </div>
           <strong>{Number(returnRatePercent || 0).toFixed(2).replace('.', ',')}%</strong>
           <div className="stats-comparison neutral">
-            <span>Trên tổng đơn hàng hợp lệ trong kỳ</span>
+            <span>
+              {formatNumber(Number(returnRequests || 0) + Number(exchangeRequests || 0))} phiếu đổi/trả ÷{' '}
+              {formatNumber(validOrders || 0)} đơn hợp lệ
+            </span>
           </div>
         </article>
 
@@ -520,7 +548,9 @@ function AfterSalesSection({ afterSales }) {
           <strong>{formatPercent(approvalRatePercent)}</strong>
           <div className="stats-comparison neutral">
             <span>
-              {formatNumber(completedRequests)} hoàn tất · {formatNumber(pendingRequests)} chờ xử lý · {formatNumber(rejectedOrCancelledRequests)} từ chối/hủy
+              {decidedRequests > 0
+                ? `${formatNumber(completedRequests)} hoàn tất / ${formatNumber(decidedRequests)} phiếu đã xử lý (${formatNumber(pendingRequests)} đang chờ)`
+                : `Chưa có phiếu đã xử lý (${formatNumber(pendingRequests)} đang chờ)`}
             </span>
           </div>
         </article>
@@ -530,10 +560,14 @@ function AfterSalesSection({ afterSales }) {
             <span>Tổng tiền đã hoàn</span>
             <IconReceiptRefund size={17} stroke={1.5} />
           </div>
-          <strong>{formatMoney(refunds?.totalRefundedAmount)}</strong>
+          <strong>{formatMoney(totalRefunded)}</strong>
           <div className="stats-comparison neutral">
             <span>
-              Chờ hoàn: {formatMoney(refunds?.pendingRefundAmount)} ({formatNumber(refunds?.pendingCount)} phiếu)
+              {pendingRefundCount > 0
+                ? `Đang chờ hoàn: ${formatMoney(refunds?.pendingRefundAmount)} (${formatNumber(pendingRefundCount)} phiếu)`
+                : successRefundCount > 0
+                  ? `Từ ${formatNumber(successRefundCount)} phiếu hoàn tiền thành công`
+                  : 'Chưa phát sinh giao dịch hoàn tiền'}
             </span>
           </div>
         </article>
@@ -573,13 +607,19 @@ function AfterSalesSection({ afterSales }) {
             <div>
               <h2>Chi tiết hoàn tiền</h2>
               <p>
-                Thành công: {formatNumber(refunds?.successCount)} · Chờ: {formatNumber(refunds?.pendingCount)} · Lỗi: {formatNumber(refunds?.failedCount)}
+                Thành công: {formatNumber(successRefundCount)} · Chờ: {formatNumber(pendingRefundCount)} · Lỗi: {formatNumber(failedRefundCount)}
               </p>
             </div>
             <IconWallet size={18} className="stats-muted" />
           </div>
           {(!refunds?.byMethod || refunds.byMethod.length === 0) ? (
-            <p className="stats-empty-inline">Chưa có giao dịch hoàn tiền thành công trong kỳ.</p>
+            <p className="stats-empty-inline">
+              {pendingRefundCount > 0
+                ? `Chưa có hoàn tiền thành công. Hiện có ${formatNumber(pendingRefundCount)} phiếu (${formatMoney(refunds?.pendingRefundAmount)}) đang chờ xử lý.`
+                : failedRefundCount > 0
+                  ? `Chưa có hoàn tiền thành công (${formatNumber(failedRefundCount)} phiếu thất bại).`
+                  : 'Chưa phát sinh phiếu hoàn tiền nào trong kỳ báo cáo này.'}
+            </p>
           ) : (
             <div className="stats-kv-list">
               {refunds.byMethod.map((m) => (
@@ -596,13 +636,13 @@ function AfterSalesSection({ afterSales }) {
           <div className="stats-panel-heading">
             <div>
               <h2>Thống kê đổi hàng</h2>
-              <p>Tổng hợp phiếu đổi sản phẩm &amp; chênh lệch giá</p>
+              <p>Không tính vào doanh thu đơn hàng</p>
             </div>
             <IconArrowsExchange size={18} className="stats-muted" />
           </div>
           <div className="stats-kv-list">
             <div className="stats-kv-row">
-              <span>Tổng yêu cầu đổi hàng</span>
+              <span>Tổng phiếu đổi hàng</span>
               <strong>{formatNumber(exchanges?.totalExchanges)}</strong>
             </div>
             <div className="stats-kv-row">
@@ -610,8 +650,20 @@ function AfterSalesSection({ afterSales }) {
               <strong>{formatNumber(exchanges?.completedExchanges)}</strong>
             </div>
             <div className="stats-kv-row">
-              <span>Tổng chênh lệch giá</span>
-              <strong>{formatMoney(exchanges?.totalPriceDifference)}</strong>
+              <span>
+                {priceDiff > 0
+                  ? 'Chênh lệch giá (khách bù thêm)'
+                  : priceDiff < 0
+                    ? 'Chênh lệch giá (shop hoàn lại)'
+                    : 'Chênh lệch giá đổi hàng'}
+              </span>
+              <strong>
+                {priceDiff > 0
+                  ? `+${formatMoney(priceDiff)}`
+                  : priceDiff < 0
+                    ? `−${formatMoney(Math.abs(priceDiff))}`
+                    : formatMoney(0)}
+              </strong>
             </div>
             <div className="stats-kv-row">
               <span>Phí vận chuyển đổi hàng</span>
@@ -626,7 +678,7 @@ function AfterSalesSection({ afterSales }) {
           <div className="stats-products-heading">
             <div>
               <h2>Sản phẩm phát sinh đổi / trả nhiều nhất</h2>
-              <p>Giúp phát hiện sớm lỗi lô hàng hoặc mô tả chưa khớp thực tế</p>
+              <p>So sánh số lượng đổi/trả với tổng lượng bán trong kỳ để phát hiện sớm lỗi sản phẩm</p>
             </div>
           </div>
           <div className="stats-table-wrap">
@@ -635,9 +687,10 @@ function AfterSalesSection({ afterSales }) {
                 <tr>
                   <th>#</th>
                   <th>Sản phẩm</th>
-                  <th className="stats-align-right">Trả hàng</th>
-                  <th className="stats-align-right">Đổi hàng</th>
-                  <th className="stats-align-right">Tổng SL yêu cầu</th>
+                  <th className="stats-align-right">Phiếu trả</th>
+                  <th className="stats-align-right">Phiếu đổi</th>
+                  <th className="stats-align-right">SL đổi/trả</th>
+                  <th className="stats-align-right">Đã bán (tỷ lệ)</th>
                   <th className="stats-align-right">Tiền đã hoàn</th>
                 </tr>
               </thead>
@@ -658,6 +711,10 @@ function AfterSalesSection({ afterSales }) {
                     <td className="stats-align-right">{formatNumber(p.returnCount)}</td>
                     <td className="stats-align-right">{formatNumber(p.exchangeCount)}</td>
                     <td className="stats-align-right stats-revenue-cell">{formatNumber(p.totalQuantity)}</td>
+                    <td className="stats-align-right stats-muted">
+                      {formatNumber(p.unitsSold)}{' '}
+                      {p.issueRatePercent != null ? `(${formatPercent(p.issueRatePercent)})` : ''}
+                    </td>
                     <td className="stats-align-right stats-revenue-cell">{formatMoney(p.refundedAmount)}</td>
                   </tr>
                 ))}
@@ -745,12 +802,12 @@ export default function AdminStatistics() {
       [`Kỳ báo cáo: ${formatFullDate(data.fromDate)} - ${formatFullDate(data.toDate)}`],
       [],
       ['CHỈ SỐ TỔNG QUAN', 'Giá trị', 'Kỳ trước', 'Thay đổi (%)'],
-      ['Doanh thu thuần', data.netRevenue?.value ?? 0, data.netRevenue?.previous ?? 0, data.netRevenue?.changePercent ?? '—'],
-      ['Doanh thu gộp', data.grossRevenue?.value ?? 0, data.grossRevenue?.previous ?? 0, data.grossRevenue?.changePercent ?? '—'],
-      ['Tổng tiền đã hoàn', data.refundedAmount?.value ?? 0, data.refundedAmount?.previous ?? 0, data.refundedAmount?.changePercent ?? '—'],
-      ['Đơn hàng hợp lệ', data.completedOrders?.value ?? 0, data.completedOrders?.previous ?? 0, data.completedOrders?.changePercent ?? '—'],
-      ['Sản phẩm đã bán', data.itemsSold?.value ?? 0, data.itemsSold?.previous ?? 0, data.itemsSold?.changePercent ?? '—'],
-      ['Giá trị đơn TB', data.averageOrderValue?.value ?? 0, data.averageOrderValue?.previous ?? 0, data.averageOrderValue?.changePercent ?? '—'],
+      ['Doanh thu tổng (không phí vận chuyển)', data.totalRevenueExclShipping?.value ?? 0, data.totalRevenueExclShipping?.previous ?? 0, data.totalRevenueExclShipping?.changePercent ?? '—'],
+      ['Tổng phí vận chuyển', data.totalShippingFee?.value ?? 0, data.totalShippingFee?.previous ?? 0, data.totalShippingFee?.changePercent ?? '—'],
+      ['Số sản phẩm đã bán', data.itemsSold?.value ?? 0, data.itemsSold?.previous ?? 0, data.itemsSold?.changePercent ?? '—'],
+      ['Số tiền hoàn trả', data.refundedAmount?.value ?? 0, data.refundedAmount?.previous ?? 0, data.refundedAmount?.changePercent ?? '—'],
+      ['Chênh lệch đổi trả', data.exchangePriceDifference?.value ?? 0, data.exchangePriceDifference?.previous ?? 0, data.exchangePriceDifference?.changePercent ?? '—'],
+      ['Số đơn hàng hoàn trả', data.returnedOrderCount?.value ?? 0, data.returnedOrderCount?.previous ?? 0, data.returnedOrderCount?.changePercent ?? '—'],
       [],
       ['CHÍNH SÁCH ĐỔI TRẢ & HOÀN TIỀN'],
       ['Tổng yêu cầu hậu mãi', data.afterSales?.totalRequests ?? 0],
@@ -881,42 +938,53 @@ export default function AdminStatistics() {
                 <>
                   <section className="stats-metrics stats-metrics-6" aria-label="Chỉ số kinh doanh">
                     <MetricCard
-                      label="Doanh thu thuần"
-                      value={formatMoney(data.netRevenue?.value)}
-                      metric={data.netRevenue}
+                      label="Doanh thu tổng (không phí vận chuyển)"
+                      value={formatMoney(data.totalRevenueExclShipping?.value)}
+                      metric={data.totalRevenueExclShipping}
                       icon={IconWallet}
-                      hint="sau hoàn tiền"
+                      definition={METRIC_DEFINITIONS.totalRevenueExclShipping}
                     />
                     <MetricCard
-                      label="Doanh thu gộp"
-                      value={formatMoney(data.grossRevenue?.value)}
-                      metric={data.grossRevenue}
-                      icon={IconTrendingUp}
+                      label="Tổng phí vận chuyển"
+                      value={formatMoney(data.totalShippingFee?.value)}
+                      metric={data.totalShippingFee}
+                      icon={IconTruck}
+                      definition={METRIC_DEFINITIONS.totalShippingFee}
                     />
                     <MetricCard
-                      label="Tiền đã hoàn"
-                      value={formatMoney(data.refundedAmount?.value)}
-                      metric={data.refundedAmount}
-                      icon={IconReceiptRefund}
-                      invertTrend
-                    />
-                    <MetricCard
-                      label="Đơn hàng hợp lệ"
-                      value={formatNumber(data.completedOrders?.value)}
-                      metric={data.completedOrders}
-                      icon={IconShoppingBag}
-                    />
-                    <MetricCard
-                      label="Sản phẩm đã bán"
+                      label="Số sản phẩm đã bán"
                       value={formatNumber(data.itemsSold?.value)}
                       metric={data.itemsSold}
                       icon={IconPackage}
+                      definition={METRIC_DEFINITIONS.itemsSold}
                     />
                     <MetricCard
-                      label="Giá trị đơn TB"
-                      value={formatMoney(data.averageOrderValue?.value)}
-                      metric={data.averageOrderValue}
-                      icon={IconReceipt}
+                      label="Số tiền hoàn trả"
+                      value={formatMoney(data.refundedAmount?.value)}
+                      metric={data.refundedAmount}
+                      icon={IconReceiptRefund}
+                      definition={METRIC_DEFINITIONS.refundedAmount}
+                      invertTrend
+                    />
+                    <MetricCard
+                      label="Chênh lệch đổi trả"
+                      value={(() => {
+                        const diff = Number(data.exchangePriceDifference?.value ?? 0);
+                        if (diff > 0) return `+${formatMoney(diff)}`;
+                        if (diff < 0) return `−${formatMoney(Math.abs(diff))}`;
+                        return formatMoney(0);
+                      })()}
+                      metric={data.exchangePriceDifference}
+                      icon={IconArrowsExchange}
+                      definition={METRIC_DEFINITIONS.exchangePriceDifference}
+                    />
+                    <MetricCard
+                      label="Số đơn hàng hoàn trả"
+                      value={formatNumber(data.returnedOrderCount?.value)}
+                      metric={data.returnedOrderCount}
+                      icon={IconShoppingBag}
+                      definition={METRIC_DEFINITIONS.returnedOrderCount}
+                      invertTrend
                     />
                   </section>
 
@@ -926,126 +994,138 @@ export default function AdminStatistics() {
                       fromDate={data.fromDate}
                       toDate={data.toDate}
                     />
-                    <CategoryChart categories={data.categories} />
+                    <CategoryChart
+                      categories={data.categories}
+                      grossRevenue={data.grossRevenue?.value}
+                      revenueBreakdown={data.revenueBreakdown}
+                    />
                   </div>
 
                   <OrderStatusAndPaymentSection
                     orderStatusSummary={data.orderStatusSummary}
                     paymentMethods={data.paymentMethods}
                   />
+
+                  <section className="stats-panel stats-products">
+                    <div className="stats-products-heading">
+                      <div>
+                        <h2>Sản phẩm bán chạy</h2>
+                        <p>
+                          Xếp hạng theo tiền hàng (tối đa 10 SP) • Hiển thị {formatNumber(topProducts.length)} mặt hàng có đơn trong kỳ
+                        </p>
+                      </div>
+                      <label className="stats-category-select">
+                        <span className="sr-only">Lọc theo danh mục</span>
+                        <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+                          <option value="">Tất cả danh mục</option>
+                          {categories.map((cat) => (
+                            <option key={cat.categoryId} value={cat.categoryId}>
+                              {cat.categoryName}
+                            </option>
+                          ))}
+                        </select>
+                        <IconChevronDown size={12} />
+                      </label>
+                    </div>
+
+                    {topProducts.length === 0 ? (
+                      <div className="stats-table-empty">Chưa có sản phẩm bán ra trong kỳ báo cáo này.</div>
+                    ) : (
+                      <div className="stats-table-wrap">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>#</th>
+                              <th>Sản phẩm</th>
+                              <th className="stats-align-right">Đã bán</th>
+                              <th className="stats-align-right">Giá bán TB</th>
+                              <th className="stats-align-right">Tiền hàng ↓</th>
+                              <th className="stats-align-right">Tỷ trọng</th>
+                              <th className="stats-align-right">So với kỳ trước</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {topProducts.map((product, index) => {
+                              const g = product.growthPercent;
+                              const isUnchanged = g === null || g === undefined || g === 0;
+                              const isDown = g !== null && g !== undefined && g < 0;
+                              return (
+                                <tr key={product.productId}>
+                                  <td className={index === 0 ? 'stats-rank-first' : 'stats-rank'}>
+                                    {String(index + 1).padStart(2, '0')}
+                                  </td>
+                                  <td>
+                                    <div className="stats-product-cell">
+                                      <img src={product.imageUrl || fallbackImage} alt="" />
+                                      <span>
+                                        <strong>{product.name}</strong>
+                                        <small>{product.categoryName}</small>
+                                      </span>
+                                    </div>
+                                  </td>
+                                  <td className="stats-align-right">{formatNumber(product.unitsSold)}</td>
+                                  <td className="stats-align-right stats-muted">{formatMoney(product.avgPrice)}</td>
+                                  <td className="stats-align-right stats-revenue-cell">{formatMoney(product.revenue)}</td>
+                                  <td>
+                                    <div className="stats-share">
+                                      <span>{formatPercent(product.sharePercent)}</span>
+                                      <i>
+                                        <b style={{ width: `${(Number(product.sharePercent) / maxProductShare) * 100}%` }} />
+                                      </i>
+                                    </div>
+                                  </td>
+                                  <td className={`stats-growth${isUnchanged ? ' unchanged' : isDown ? ' down' : ''}`}>
+                                    {isUnchanged ? (
+                                      <IconMinus size={12} />
+                                    ) : isDown ? (
+                                      <IconTrendingDown size={12} />
+                                    ) : (
+                                      <IconTrendingUp size={12} />
+                                    )}
+                                    {g === null || g === undefined
+                                      ? 'Chưa có dữ liệu'
+                                      : `${g > 0 ? '+' : ''}${g.toFixed(1).replace('.', ',')}%`}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                          <tfoot>
+                            <tr>
+                              <td colSpan="2">Tổng {topProducts.length} mặt hàng</td>
+                              <td className="stats-align-right">
+                                {formatNumber(topProducts.reduce((sum, p) => sum + Number(p.unitsSold || 0), 0))} đã bán
+                              </td>
+                              <td className="stats-align-right stats-muted">—</td>
+                              <td className="stats-align-right stats-revenue-cell">
+                                {formatMoney(topProducts.reduce((sum, p) => sum + Number(p.revenue || 0), 0))}
+                              </td>
+                              <td className="stats-share-total">
+                                {formatPercent(
+                                  (() => {
+                                    const sumRev = topProducts.reduce((s, p) => s + Number(p.revenue || 0), 0);
+                                    const allCatRev = categories.reduce((s, c) => s + Number(c.revenue || 0), 0);
+                                    if (categoryId) return sumRev > 0 ? 100 : 0;
+                                    if (allCatRev > 0) return (sumRev / allCatRev) * 100;
+                                    return sumRev > 0 ? 100 : 0;
+                                  })()
+                                )}
+                              </td>
+                              <td className="stats-align-right stats-muted">—</td>
+                            </tr>
+                          </tfoot>
+                        </table>
+                      </div>
+                    )}
+                    <div className="stats-table-note">
+                      Bảng trên xếp hạng theo Tiền hàng (đơn giá × số lượng, chưa gồm giảm giá &amp; phí ship). Doanh thu gộp = Tiền hàng − Giảm giá + Phí ship; Doanh thu thuần = Doanh thu gộp − Tiền đã hoàn thành công.
+                    </div>
+                  </section>
                 </>
               )}
 
               {(activeTab === 'all' || activeTab === 'after-sales') && (
-                <AfterSalesSection afterSales={data.afterSales} />
-              )}
-
-              {(activeTab === 'all' || activeTab === 'business') && (
-                <section className="stats-panel stats-products">
-                  <div className="stats-products-heading">
-                    <div>
-                      <h2>Sản phẩm bán chạy</h2>
-                      <p>Top 10 theo doanh thu • Trong kỳ báo cáo</p>
-                    </div>
-                    <label className="stats-category-select">
-                      <span className="sr-only">Lọc theo danh mục</span>
-                      <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-                        <option value="">Tất cả danh mục</option>
-                        {categories.map((cat) => (
-                          <option key={cat.categoryId} value={cat.categoryId}>
-                            {cat.categoryName}
-                          </option>
-                        ))}
-                      </select>
-                      <IconChevronDown size={12} />
-                    </label>
-                  </div>
-
-                  {topProducts.length === 0 ? (
-                    <div className="stats-table-empty">Chưa có sản phẩm bán ra trong kỳ báo cáo này.</div>
-                  ) : (
-                    <div className="stats-table-wrap">
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>#</th>
-                            <th>Sản phẩm</th>
-                            <th className="stats-align-right">Đã bán</th>
-                            <th className="stats-align-right">Giá bán TB</th>
-                            <th className="stats-align-right">Doanh thu ↓</th>
-                            <th className="stats-align-right">Tỷ trọng</th>
-                            <th className="stats-align-right">So với kỳ trước</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {topProducts.map((product, index) => {
-                            const g = product.growthPercent;
-                            const isUnchanged = g === null || g === undefined || g === 0;
-                            const isDown = g !== null && g !== undefined && g < 0;
-                            return (
-                              <tr key={product.productId}>
-                                <td className={index === 0 ? 'stats-rank-first' : 'stats-rank'}>
-                                  {String(index + 1).padStart(2, '0')}
-                                </td>
-                                <td>
-                                  <div className="stats-product-cell">
-                                    <img src={product.imageUrl || fallbackImage} alt="" />
-                                    <span>
-                                      <strong>{product.name}</strong>
-                                      <small>{product.categoryName}</small>
-                                    </span>
-                                  </div>
-                                </td>
-                                <td className="stats-align-right">{formatNumber(product.unitsSold)}</td>
-                                <td className="stats-align-right stats-muted">{formatMoney(product.avgPrice)}</td>
-                                <td className="stats-align-right stats-revenue-cell">{formatMoney(product.revenue)}</td>
-                                <td>
-                                  <div className="stats-share">
-                                    <span>{formatPercent(product.sharePercent)}</span>
-                                    <i>
-                                      <b style={{ width: `${(Number(product.sharePercent) / maxProductShare) * 100}%` }} />
-                                    </i>
-                                  </div>
-                                </td>
-                                <td className={`stats-growth${isUnchanged ? ' unchanged' : isDown ? ' down' : ''}`}>
-                                  {isUnchanged ? (
-                                    <IconMinus size={12} />
-                                  ) : isDown ? (
-                                    <IconTrendingDown size={12} />
-                                  ) : (
-                                    <IconTrendingUp size={12} />
-                                  )}
-                                  {g === null || g === undefined
-                                    ? 'Mới'
-                                    : `${g > 0 ? '+' : ''}${g.toFixed(1).replace('.', ',')}%`}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                        <tfoot>
-                          <tr>
-                            <td colSpan="2">Tổng {topProducts.length} sản phẩm</td>
-                            <td className="stats-align-right">
-                              {formatNumber(topProducts.reduce((sum, p) => sum + Number(p.unitsSold || 0), 0))}
-                            </td>
-                            <td className="stats-align-right stats-muted">—</td>
-                            <td className="stats-align-right stats-revenue-cell">
-                              {formatMoney(topProducts.reduce((sum, p) => sum + Number(p.revenue || 0), 0))}
-                            </td>
-                            <td className="stats-share-total">
-                              {formatPercent(topProducts.reduce((sum, p) => sum + Number(p.sharePercent || 0), 0))}
-                            </td>
-                            <td className="stats-align-right stats-muted">—</td>
-                          </tr>
-                        </tfoot>
-                      </table>
-                    </div>
-                  )}
-                  <div className="stats-table-note">
-                    Doanh thu tính trên đơn hợp lệ (không gồm đơn hủy và đơn chờ thanh toán online). Doanh thu thuần đã trừ tổng tiền hoàn thành công.
-                  </div>
-                </section>
+                <AfterSalesSection afterSales={data.afterSales} validOrders={data.completedOrders?.value} />
               )}
 
               <footer className="stats-footer">

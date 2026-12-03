@@ -51,10 +51,10 @@ api.interceptors.response.use(
       error.message = responseData.message;
     } else if (responseData?.error) {
       error.message = responseData.error;
-    } else if (!error.response) {
-      error.message = "Không thể kết nối đến máy chủ backend";
     } else if (error.code === "ECONNABORTED") {
       error.message = "Yêu cầu đã hết thời gian chờ";
+    } else if (!error.response) {
+      error.message = "Không thể kết nối đến máy chủ backend";
     }
 
     return Promise.reject(error);

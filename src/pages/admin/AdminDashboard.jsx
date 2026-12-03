@@ -9,6 +9,15 @@ import fallbackImage from '../../assets/list-thread-75.png';
 import AdminSidebar from '../../components/admin/AdminSidebar.jsx';
 import { adminDashboardService } from '../../services/adminDashboardService.js';
 import { ORDER_STATUS_LABELS } from '../../services/adminOrderService.js';
+import {
+  formatAxisMillion,
+  formatDay,
+  formatFullDate,
+  formatMoney,
+  formatNumber,
+  METRIC_DEFINITIONS,
+  niceStep,
+} from '../../utils/adminMetrics.js';
 import './AdminDashboard.css';
 
 const PERIOD_OPTIONS = [
@@ -18,16 +27,6 @@ const PERIOD_OPTIONS = [
 ];
 
 // ---------- Định dạng ----------
-const formatMoney = (value) => `${Math.round(Number(value) || 0).toLocaleString('vi-VN')} ₫`;
-const formatNumber = (value) => (Number(value) || 0).toLocaleString('vi-VN');
-const formatDay = (iso) => {
-  const [, m, d] = String(iso).split('-');
-  return `${d}/${m}`;
-};
-const formatFullDate = (iso) => {
-  const [y, m, d] = String(iso).split('-');
-  return `${d}/${m}/${y}`;
-};
 const formatDateTime = (iso) => {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
@@ -37,17 +36,6 @@ const formatDateTime = (iso) => {
   const mi = String(date.getMinutes()).padStart(2, '0');
   return `${dd}/${mm} · ${hh}:${mi}`;
 };
-const formatMillion = (value) =>
-  (value / 1_000_000).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
-
-/** Bước chia trục tròn đẹp: 1, 2, 5, 10, 20, 50... (đơn vị đồng). */
-function niceStep(raw) {
-  if (raw <= 0) return 1_000_000;
-  const pow = 10 ** Math.floor(Math.log10(raw));
-  const n = raw / pow;
-  const step = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
-  return step * pow;
-}
 
 // ---------- Biểu đồ doanh thu ----------
 const CHART_W = 648;
@@ -88,9 +76,9 @@ function RevenueChart({ data, fromDate, toDate, days, onDaysChange }) {
     <section className="admin-panel admin-chart">
       <div className="admin-panel-heading">
         <div>
-          <h2>Doanh thu theo ngày</h2>
+          <h2>Doanh thu gộp theo ngày</h2>
           <p>
-            {fromDate ? `${formatFullDate(fromDate)} – ${formatFullDate(toDate)}` : '...'} • Đơn vị: triệu đồng
+            {fromDate ? `${formatFullDate(fromDate)} – ${formatFullDate(toDate)}` : '...'} • Đơn vị: VND
           </p>
         </div>
         <select
@@ -107,7 +95,7 @@ function RevenueChart({ data, fromDate, toDate, days, onDaysChange }) {
 
       <div className="admin-chart-body">
         <div className="admin-axis">
-          {chart.axis.map((v, i) => <span key={i}>{formatMillion(v)}</span>)}
+          {chart.axis.map((v, i) => <span key={i}>{formatAxisMillion(v)}</span>)}
         </div>
         <div className="admin-plot">
           <div className="admin-chart-grid"><i /><i /><i /><i /></div>
@@ -135,7 +123,7 @@ function RevenueChart({ data, fromDate, toDate, days, onDaysChange }) {
                 transform: 'translateX(-50%)',
               }}
             >
-              {formatMillion(Number(chart.peak.revenue))} triệu ₫ · {formatDay(chart.peak.date)}
+              {formatMoney(Number(chart.peak.revenue))} · {formatDay(chart.peak.date)}
             </span>
           )}
           <div className="admin-dates">
@@ -222,10 +210,10 @@ export default function AdminDashboard() {
           {error && <p className="admin-error" role="alert">{error}</p>}
 
           <div className="admin-metrics">
-            <MetricCard label="Doanh thu" icon={IconWallet} metric={data?.revenue} format={formatMoney} days={days} loading={loading} />
-            <MetricCard label="Đơn hàng" icon={IconShoppingBag} metric={data?.orders} format={formatNumber} days={days} loading={loading} />
-            <MetricCard label="Sản phẩm bán" icon={IconPackage} metric={data?.itemsSold} format={formatNumber} days={days} loading={loading} />
-            <MetricCard label="Giá trị đơn trung bình" icon={IconReceipt} metric={data?.averageOrderValue} format={formatMoney} days={days} loading={loading} />
+            <MetricCard label="Doanh thu gộp" title={METRIC_DEFINITIONS.grossRevenue} icon={IconWallet} metric={data?.revenue} format={formatMoney} days={days} loading={loading} />
+            <MetricCard label="Đơn hàng hợp lệ" title={METRIC_DEFINITIONS.completedOrders} icon={IconShoppingBag} metric={data?.orders} format={formatNumber} days={days} loading={loading} />
+            <MetricCard label="Sản phẩm đã bán" title={METRIC_DEFINITIONS.itemsSold} icon={IconPackage} metric={data?.itemsSold} format={formatNumber} days={days} loading={loading} />
+            <MetricCard label="Giá trị đơn TB" title={METRIC_DEFINITIONS.averageOrderValue} icon={IconReceipt} metric={data?.averageOrderValue} format={formatMoney} days={days} loading={loading} />
           </div>
 
           <div className="admin-grid">
@@ -320,7 +308,7 @@ export default function AdminDashboard() {
 
           <p className="admin-updated">
             {data?.generatedAt
-              ? `Cập nhật lúc ${new Date(data.generatedAt).toLocaleString('vi-VN')} • Doanh thu tính đơn đã đặt, không gồm đơn hủy và đơn chờ thanh toán online`
+              ? `Cập nhật lúc ${new Date(data.generatedAt).toLocaleString('vi-VN')} • Doanh thu gộp tính trên đơn hợp lệ (không gồm đơn hủy và đơn chờ thanh toán online)`
               : ''}
           </p>
         </div>

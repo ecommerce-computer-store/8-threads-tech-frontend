@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { IconArrowUpRight, IconX, IconCheck } from "@tabler/icons-react";
 import LocationPicker from "../common/LocationPicker";
+import { validateAddressLine, validatePersonName, validatePhone } from "../../utils/validation";
 
 const emptyForm = {
   label: "Nhà riêng",
@@ -15,6 +16,7 @@ const emptyForm = {
 export default function AddressForm({ address, onClose, onSave }) {
   const [form, setForm] = useState(address ? { ...address } : emptyForm);
   const [submitting, setSubmitting] = useState(false);
+  const [errors, setErrors] = useState({});
   
   useEffect(() => {
     if (address) {
@@ -22,10 +24,29 @@ export default function AddressForm({ address, onClose, onSave }) {
     } else {
       setForm(emptyForm);
     }
+    setErrors({});
   }, [address]);
+
+  const validateField = (name, currentForm = form) => {
+    if (name === "recipient") return validatePersonName(currentForm.recipient, "Họ và tên người nhận");
+    if (name === "phone") return validatePhone(currentForm.phone);
+    if (name === "street") return validateAddressLine(currentForm.street);
+    if (name === "provinceCode") return !currentForm.provinceCode ? "Vui lòng chọn tỉnh/thành phố." : "";
+    if (name === "wardCode") return !currentForm.wardCode ? "Vui lòng chọn phường/xã." : "";
+    return "";
+  };
+
+  const handleBlur = (event) => {
+    const { name, value } = event.target;
+    const msg = validateField(name, { ...form, [name]: value });
+    setErrors((prev) => ({ ...prev, [name]: msg }));
+  };
 
   const update = (event) => {
     const { name, value, checked, type } = event.target;
+    if (errors[name]) {
+      setErrors((prev) => ({ ...prev, [name]: "" }));
+    }
     if (name === "phone") {
       // Chỉ cho phép nhập ký tự số, tối đa 11 chữ số
       const digitsOnly = value.replace(/\D/g, "").slice(0, 11);
@@ -60,13 +81,15 @@ export default function AddressForm({ address, onClose, onSave }) {
     event.preventDefault();
     if (submitting) return;
 
-    if (!form.provinceCode || !form.wardCode) {
-      alert("Vui lòng chọn tỉnh/thành phố và phường/xã");
-      return;
-    }
-
-    if (!form.phone || form.phone.length < 9) {
-      alert("Vui lòng nhập số điện thoại hợp lệ (từ 9 đến 11 số)");
+    const nextErrors = {
+      recipient: validateField("recipient"),
+      phone: validateField("phone"),
+      provinceCode: validateField("provinceCode"),
+      wardCode: validateField("wardCode"),
+      street: validateField("street"),
+    };
+    setErrors(nextErrors);
+    if (Object.values(nextErrors).some(Boolean)) {
       return;
     }
 
@@ -90,7 +113,7 @@ export default function AddressForm({ address, onClose, onSave }) {
           </div>
           <button type="button" className="address-icon-button" onClick={onClose} aria-label="Đóng" disabled={submitting}><IconX /></button>
         </header>
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate>
           <label className="address-form-field">
             Tên gợi nhớ
             <select name="label" value={form.label} onChange={update} disabled={submitting}>
@@ -102,23 +125,29 @@ export default function AddressForm({ address, onClose, onSave }) {
           <label className="address-form-field">
             Họ và tên người nhận
             <input
+              className={errors.recipient ? "tt-field-invalid" : undefined}
               name="recipient"
               value={form.recipient}
               onChange={update}
+              onBlur={handleBlur}
+              maxLength={150}
               required
               autoComplete="name"
               disabled={submitting}
             />
+            {errors.recipient && <span className="tt-field-error">{errors.recipient}</span>}
           </label>
           <label className="address-form-field">
             Số điện thoại
             <input
+              className={errors.phone ? "tt-field-invalid" : undefined}
               name="phone"
               type="tel"
               inputMode="numeric"
               pattern="[0-9]*"
               value={form.phone}
               onChange={update}
+              onBlur={handleBlur}
               onKeyDown={handlePhoneKeyDown}
               placeholder="VD: 0912345678 (chỉ nhập số)"
               maxLength={11}
@@ -126,6 +155,7 @@ export default function AddressForm({ address, onClose, onSave }) {
               autoComplete="tel"
               disabled={submitting}
             />
+            {errors.phone && <span className="tt-field-error">{errors.phone}</span>}
           </label>
           {address?.legacy && (
             <p className="address-legacy-note" role="note">
@@ -138,26 +168,34 @@ export default function AddressForm({ address, onClose, onSave }) {
             provinceCode={form.provinceCode}
             wardCode={form.wardCode}
             disabled={submitting}
-            onChange={(next) => setForm((current) => ({ ...current, ...next }))}
+            onChange={(next) => {
+              setErrors((prev) => ({ ...prev, provinceCode: "", wardCode: "" }));
+              setForm((current) => ({ ...current, ...next }));
+            }}
             renderField={(label, control, key) => (
               <label className="address-form-field" key={key}>
                 {label}
                 {control}
+                {key === "province" && errors.provinceCode && <span className="tt-field-error">{errors.provinceCode}</span>}
+                {key === "ward" && errors.wardCode && <span className="tt-field-error">{errors.wardCode}</span>}
               </label>
             )}
           />
           <label className="address-form-field">
             Số nhà, tên đường *
             <input
+              className={errors.street ? "tt-field-invalid" : undefined}
               name="street"
               value={form.street}
               onChange={update}
+              onBlur={handleBlur}
               required
               maxLength={255}
               autoComplete="street-address"
               placeholder="VD: 12 Nguyễn Huệ, tòa A, căn 1203"
               disabled={submitting}
             />
+            {errors.street && <span className="tt-field-error">{errors.street}</span>}
           </label>
           <label className="address-default-option">
             <input

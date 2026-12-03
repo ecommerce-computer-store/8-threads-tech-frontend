@@ -1,4 +1,3 @@
-
 import {
     Fragment,
     useCallback,
@@ -116,6 +115,60 @@ function InfoRow({ label, value }) {
         <div className="om-info-row">
             <span>{label}</span>
             <strong>{value ?? "—"}</strong>
+        </div>
+    );
+}
+
+function ExchangePriceDetail({ request }) {
+    const qty = request.acceptedQuantity || request.quantity || 0;
+    const unit = (amount) => (amount != null && qty > 0 ? Number(amount) / qty : null);
+    const diff = Number(request.priceDifference ?? 0);
+    const join = (...parts) => parts.filter(Boolean).join(" · ") || "—";
+
+    return (
+        <div className="om-dialog-section">
+            <p className="om-section-label">Chênh lệch đổi hàng</p>
+
+            <div className="ex-compare">
+                <div className="ex-compare-card">
+                    <span className="ex-compare-tag">Sản phẩm cũ</span>
+                    <strong>{request.productName || "—"}</strong>
+                    <small>{join(request.oldVariantName, request.productSku)}</small>
+                    <div className="ex-compare-price">
+                        {formatMoney(unit(request.oldProductAmount))} × {qty}
+                    </div>
+                </div>
+
+                <span className="ex-compare-arrow" aria-hidden="true">→</span>
+
+                <div className="ex-compare-card is-new">
+                    <span className="ex-compare-tag">Sản phẩm mới</span>
+                    <strong>{request.targetProductName || request.targetVariantName || "—"}</strong>
+                    <small>{join(request.targetVariantName, request.targetVariantSku)}</small>
+                    <div className="ex-compare-price">
+                        {formatMoney(unit(request.newProductAmount))} × {qty}
+                    </div>
+                </div>
+            </div>
+
+            <div className="om-info-rows">
+                <InfoRow label="Tổng tiền sản phẩm cũ" value={formatMoney(request.oldProductAmount)} />
+                <InfoRow label="Voucher phân bổ" value={`-${formatMoney(request.oldVoucherDiscount ?? 0)}`} />
+                <InfoRow label="Giá trị thực tế sản phẩm cũ" value={formatMoney(request.oldNetAmount)} />
+                <InfoRow label="Tổng tiền sản phẩm mới" value={formatMoney(request.newProductAmount)} />
+                <InfoRow label="Phí vận chuyển" value={formatMoney(request.shippingFee)} />
+                <InfoRow label="Trạng thái thanh toán" value={request.paymentStatus} />
+                {request.paymentConfirmedAt && (
+                    <InfoRow label="Thời điểm xác nhận" value={formatDateTime(request.paymentConfirmedAt)} />
+                )}
+            </div>
+
+            <div className="asm-waiting ex-compare-total">
+                <strong>{diff > 0 ? "Khách cần thanh toán thêm" : "Khách không phải trả thêm"}</strong>
+                <p>
+                    <strong>{formatMoney(Math.max(diff, 0))}</strong>
+                </p>
+            </div>
         </div>
     );
 }
@@ -552,6 +605,7 @@ export default function AdminExchangeManagement() {
 
     const handleCompleteInspection = () => {
         const quantity = Number(acceptedQuantity);
+        const targetVariantId = Number(selectedTargetVariantId);
 
         if (!Number.isInteger(quantity) || quantity < 1) {
             setActionError("Số lượng được chấp nhận phải lớn hơn 0.");
@@ -570,6 +624,16 @@ export default function AdminExchangeManagement() {
             return;
         }
 
+        if (!Number.isInteger(targetVariantId) || targetVariantId <= 0) {
+            setActionError("Vui lòng chọn biến thể sản phẩm mới.");
+            return;
+        }
+
+        if (!pricePreview) {
+            setActionError("Vui lòng xem trước giá đổi trước khi hoàn tất kiểm tra.");
+            return;
+        }
+
         executeAction(
             () =>
                 adminAfterSalesExchangeService.completeExchangeInspection(
@@ -577,6 +641,7 @@ export default function AdminExchangeManagement() {
                     {
                         inspectionNote: inspectionNote.trim(),
                         acceptedQuantity: quantity,
+                        targetVariantId: targetVariantId,
                     }
                 ),
             "Đã hoàn tất kiểm tra và tính tiền chênh lệch đổi hàng."
@@ -602,7 +667,8 @@ export default function AdminExchangeManagement() {
             () =>
                 adminAfterSalesExchangeService.completeExchange(
                     selectedRequest.id,
-                    { outboundTrackingCode: outboundTrackingCode.trim() }
+                    // Service tự bọc thành { outboundTrackingCode }: chỉ truyền chuỗi
+                    outboundTrackingCode.trim()
                 ),
             "Đã hoàn tất yêu cầu đổi hàng."
         );
@@ -1032,49 +1098,8 @@ export default function AdminExchangeManagement() {
                                         )}
                                     </div>
 
-                                    {selectedRequest.status === "WAITING_EXCHANGE" && (
-                                        <div className="om-dialog-section">
-                                            <p className="om-section-label">
-                                                Chi tiết tiền chênh lệch
-                                            </p>
-
-                                            <div className="om-info-rows">
-                                                <InfoRow
-                                                    label="Tiền sản phẩm cũ"
-                                                    value={formatMoney(selectedRequest.oldProductAmount)}
-                                                />
-                                                <InfoRow
-                                                    label="Voucher phân bổ"
-                                                    value={formatMoney(selectedRequest.oldVoucherDiscount)}
-                                                />
-                                                <InfoRow
-                                                    label="Giá trị thực tế sản phẩm cũ"
-                                                    value={formatMoney(selectedRequest.oldNetAmount)}
-                                                />
-                                                <InfoRow
-                                                    label="Giá sản phẩm mới"
-                                                    value={formatMoney(selectedRequest.newProductAmount)}
-                                                />
-                                                <InfoRow
-                                                    label="Phí vận chuyển"
-                                                    value={formatMoney(selectedRequest.shippingFee)}
-                                                />
-                                                <InfoRow
-                                                    label="Khách cần thanh toán thêm"
-                                                    value={formatMoney(selectedRequest.priceDifference)}
-                                                />
-                                                <InfoRow
-                                                    label="Trạng thái thanh toán"
-                                                    value={selectedRequest.paymentStatus}
-                                                />
-                                                <InfoRow
-                                                    label="Thời điểm xác nhận"
-                                                    value={formatDateTime(
-                                                        selectedRequest.paymentConfirmedAt
-                                                    )}
-                                                />
-                                            </div>
-                                        </div>
+                                    {selectedRequest.oldProductAmount != null && (
+                                        <ExchangePriceDetail request={selectedRequest} />
                                     )}
 
                                     {selectedRequest.outboundTrackingCode && (

@@ -9,6 +9,7 @@ import { useCart } from "../hooks/useCart";
 import { authService } from "../services/authService";
 import { userService } from "../services/userService";
 import { orderService, getOrderErrorMessage } from "../services/orderService";
+import { validateAddressLine, validateEmail, validatePersonName, validatePhone } from "../utils/validation";
 import { paymentService } from "../services/paymentService";
 
 const EMPTY_FORM = {
@@ -44,6 +45,7 @@ export default function CheckoutPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
 
   // Chưa đăng nhập thì chuyển sang trang đăng nhập
   useEffect(() => {
@@ -97,9 +99,10 @@ export default function CheckoutPage() {
     paymentService.getMethods()
       .then((methods) => { if (active) setPaymentMethods(methods); })
       .catch(() => {
-        // BE lỗi thì vẫn cho đặt COD
-        if (active) setPaymentMethods([{ code: "COD", name: "Thanh toán khi nhận hàng (COD)",
-          description: "Thanh toán cho đơn vị vận chuyển khi nhận sản phẩm.", enabled: true, online: false }]);
+        if (active) setPaymentMethods([{
+          code: "COD", name: "Thanh toán khi nhận hàng (COD)",
+          description: "Thanh toán cho đơn vị vận chuyển khi nhận sản phẩm.", enabled: true, online: false
+        }]);
       });
     return () => { active = false; };
   }, []);
@@ -159,7 +162,25 @@ export default function CheckoutPage() {
     if (address) applyAddress(address);
   };
 
+  const validateCheckoutField = (name, value = form[name]) => {
+    if (name === "customerName") return validatePersonName(value, "Họ và tên");
+    if (name === "customerPhone") return validatePhone(value);
+    if (name === "customerEmail") return validateEmail(value);
+    if (name === "addressLine") return validateAddressLine(value);
+    if (name === "provinceCode") return !value ? "Vui lòng chọn tỉnh/thành phố." : "";
+    if (name === "wardCode") return !value ? "Vui lòng chọn phường/xã." : "";
+    return "";
+  };
+
+  const handleFieldBlur = (name, value) => {
+    const msg = validateCheckoutField(name, value);
+    setFieldErrors((prev) => ({ ...prev, [name]: msg }));
+  };
+
   const handleFieldChange = (name, value) => {
+    if (fieldErrors[name]) {
+      setFieldErrors((prev) => ({ ...prev, [name]: "" }));
+    }
     setForm((current) => ({ ...current, [name]: value }));
     // Sửa tay thì không còn trùng với địa chỉ đã chọn
     if (name === "addressLine") {
@@ -168,6 +189,11 @@ export default function CheckoutPage() {
   };
 
   const handleLocationChange = ({ provinceCode, wardCode }) => {
+    setFieldErrors((prev) => ({
+      ...prev,
+      provinceCode: provinceCode ? "" : prev.provinceCode,
+      wardCode: wardCode ? "" : prev.wardCode,
+    }));
     setForm((current) => ({ ...current, provinceCode, wardCode }));
     setSelectedAddressId("");
   };
@@ -229,6 +255,21 @@ export default function CheckoutPage() {
     event.preventDefault();
     if (submitting || items.length === 0 || !shipping) return;
 
+    const nextErrors = {
+      customerName: validateCheckoutField("customerName"),
+      customerPhone: validateCheckoutField("customerPhone"),
+      customerEmail: validateCheckoutField("customerEmail"),
+      provinceCode: validateCheckoutField("provinceCode"),
+      wardCode: validateCheckoutField("wardCode"),
+      addressLine: validateCheckoutField("addressLine"),
+    };
+    setFieldErrors(nextErrors);
+    const firstErr = Object.values(nextErrors).find(Boolean);
+    if (firstErr) {
+      setErrorMessage(firstErr);
+      return;
+    }
+
     setSubmitting(true);
     setErrorMessage("");
 
@@ -258,9 +299,9 @@ export default function CheckoutPage() {
       }
 
       // Đơn online: đơn ĐÃ tạo, lấy link rồi rời sang cổng
-    try {
+      try {
         await paymentService.redirectToGateway(order.orderCode);
-    } catch (payError) {
+      } catch (payError) {
         navigate("/don-hang", {
           replace: true,
           state: { paymentError: getOrderErrorMessage(payError) },
@@ -301,10 +342,13 @@ export default function CheckoutPage() {
             id="checkout-form"
             className="checkout-content"
             onSubmit={submitOrder}
+            noValidate
           >
             <CheckoutForm
               form={form}
+              fieldErrors={fieldErrors}
               onFieldChange={handleFieldChange}
+              onFieldBlur={handleFieldBlur}
               onLocationChange={handleLocationChange}
               addresses={addresses}
               selectedAddressId={selectedAddressId}

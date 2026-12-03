@@ -9,6 +9,7 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import AdminSidebar from '../../components/admin/AdminSidebar.jsx';
+import MarkdownText from '../../components/common/MarkdownText.jsx';
 import { adminAuditService } from '../../services/adminAuditService.js';
 import './AdminJournal.css';
 
@@ -232,7 +233,7 @@ export default function AdminJournal() {
                 <strong><IconSparkles size={15} /> Tóm tắt nhật kí bởi AI</strong>
                 <button type="button" onClick={() => setSummary('')} aria-label="Đóng tóm tắt"><IconX size={15} /></button>
               </div>
-              <p>{summary}</p>
+              <MarkdownText content={summary} className="journal-ai-markdown" />
             </section>
           )}
 
@@ -402,7 +403,7 @@ export default function AdminJournal() {
                               {item.aiExplanation && (
                                 <div className="journal-ai-box">
                                   <strong><IconSparkles size={13} /> Phân tích của AI</strong>
-                                  <p>{item.aiExplanation}</p>
+                                  <MarkdownText content={item.aiExplanation} className="journal-ai-markdown" />
                                 </div>
                               )}
                             </td>
