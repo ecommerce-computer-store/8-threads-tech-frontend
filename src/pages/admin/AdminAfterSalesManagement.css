@@ -84,3 +84,64 @@
 @media (max-width: 560px) {
   .asm-page .asm-refund-grid, .asm-page .asm-refund-calc { grid-template-columns: 1fr; }
 }
+
+/* Chênh lệch đổi hàng: so sánh 2 sản phẩm */
+.asm-page .ex-compare {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.asm-page .ex-compare-card {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid #2c2c2c;
+  border-radius: 8px;
+  background: #161616;
+}
+.asm-page .ex-compare-card.is-new {
+  border-color: #1e3a5f;
+  background: #101a26;
+}
+.asm-page .ex-compare-tag {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8a8a8a;
+}
+.asm-page .ex-compare-card.is-new .ex-compare-tag { color: #7fb2ec; }
+.asm-page .ex-compare-card strong {
+  font-size: 13px;
+  color: #eaeaea;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.asm-page .ex-compare-card small {
+  font-size: 11px;
+  color: #8f8f8f;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.asm-page .ex-compare-price {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #cfcfcf;
+}
+.asm-page .ex-compare-arrow {
+  align-self: center;
+  font-size: 18px;
+  color: #666;
+}
+.asm-page .ex-compare-total { margin-top: 12px; }
+
+@media (max-width: 560px) {
+  .asm-page .ex-compare { flex-direction: column; }
+  .asm-page .ex-compare-arrow { transform: rotate(90deg); }
+}

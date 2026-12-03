@@ -192,7 +192,7 @@ export default function ProductList() {
     loading: semanticLoading,
     error: semanticError,
   } = useSemanticSearch(urlQuery, {
-    maxPrice: filterParams.maxPrice ?? null,
+    filters: { ...filterParams, categoryId: selectedCategoryId ?? null },
     enabled: semanticActive,
   });
 
@@ -338,9 +338,7 @@ export default function ProductList() {
               <div className="pl-semantic-banner" role="status">
                 <span>
                   Kết quả tìm kiếm cho <strong>“{urlQuery.trim()}”</strong>
-                  {filterParams.maxPrice != null
-                    ? ` · Giá tối đa ${Number(filterParams.maxPrice).toLocaleString("vi-VN")} đ`
-                    : ""}
+                  {semanticPriceText(filterParams)}
                 </span>
               </div>
             )}
@@ -372,4 +370,12 @@ export default function ProductList() {
       <Footer />
     </div>
   );
+}
+
+function semanticPriceText({ minPrice, maxPrice }) {
+  const fmt = (n) => Number(n).toLocaleString("vi-VN");
+  if (minPrice != null && maxPrice != null) return ` · Giá ${fmt(minPrice)} – ${fmt(maxPrice)} đ`;
+  if (minPrice != null) return ` · Giá trên ${fmt(minPrice - 1)} đ`;
+  if (maxPrice != null) return ` · Giá tối đa ${fmt(maxPrice)} đ`;
+  return "";
 }

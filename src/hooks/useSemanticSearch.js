@@ -4,8 +4,8 @@ import { productService } from "../services/productService";
 const STALE_MS = 60_000;
 const GC_MS = 10 * 60_000;
 
-async function runSemanticSearch({ query, maxPrice }) {
-  const result = await productService.semanticSearch({ query, maxPrice });
+async function runSemanticSearch({ query, filters }) {
+  const result = await productService.semanticSearch({ query, filters });
   if (result.error) throw new Error(result.error);
   return result;
 }
@@ -14,25 +14,21 @@ async function runSemanticSearch({ query, maxPrice }) {
  * Hook tìm kiếm ngữ nghĩa (Semantic Search) qua VectorDB
  * @param {string} query Từ khóa / mô tả nhu cầu
  * @param {object} options
- * @param {number|null} options.maxPrice Giá tối đa tùy chọn
+ * @param {object} options.filters { categoryId, minPrice, maxPrice, layout, connectionType, switchType }
  * @param {boolean} options.enabled Bật/tắt gọi API
  */
-export function useSemanticSearch(query, { maxPrice = null, enabled = true } = {}) {
+export function useSemanticSearch(query, { filters = {}, enabled = true } = {}) {
   const trimmedQuery = String(query ?? "").trim();
-  const normalizedMaxPrice =
-    maxPrice !== undefined && maxPrice !== null && maxPrice !== "" && Number.isFinite(Number(maxPrice))
-      ? Number(maxPrice)
-      : null;
-
   const isEnabled = Boolean(enabled && trimmedQuery);
 
+  // Bỏ giá trị rỗng để queryKey ổn định
+  const cleanFilters = Object.fromEntries(
+    Object.entries(filters).filter(([, v]) => v !== undefined && v !== null && v !== "")
+  );
+
   const result = useQuery({
-    queryKey: ["semantic-search", trimmedQuery, normalizedMaxPrice],
-    queryFn: () =>
-      runSemanticSearch({
-        query: trimmedQuery,
-        maxPrice: normalizedMaxPrice,
-      }),
+    queryKey: ["semantic-search", trimmedQuery, cleanFilters],
+    queryFn: () => runSemanticSearch({ query: trimmedQuery, filters: cleanFilters }),
     enabled: isEnabled,
     staleTime: STALE_MS,
     gcTime: GC_MS,
