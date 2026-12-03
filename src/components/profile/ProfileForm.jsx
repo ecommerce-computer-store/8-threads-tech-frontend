@@ -1,8 +1,42 @@
+import { useState } from "react";
 import { IconArrowUpRight, IconCalendar, IconCheck, IconChevronRight, IconLock, IconShieldCheck } from "@tabler/icons-react";
+import { validateBirthday, validatePersonName, validatePhone } from "../../utils/validation";
 
 export default function ProfileForm({ profile, onUpdate, onReset, onSave, saved, loading }) {
+  const [errors, setErrors] = useState({});
+
+  const validateField = (name, value = profile[name]) => {
+    if (name === "name") return validatePersonName(value, "Họ và tên");
+    if (name === "phone") return validatePhone(value);
+    if (name === "birthday") return validateBirthday(value);
+    return "";
+  };
+
+  const handleChange = (event) => {
+    const { name } = event.target;
+    if (errors[name]) {
+      setErrors((prev) => ({ ...prev, [name]: "" }));
+    }
+    onUpdate(event);
+  };
+
+  const handleBlur = (event) => {
+    const { name, value } = event.target;
+    const msg = validateField(name, value);
+    setErrors((prev) => ({ ...prev, [name]: msg }));
+  };
+
   const handleSubmit = (event) => {
     event.preventDefault();
+    const nextErrors = {
+      name: validateField("name"),
+      phone: validateField("phone"),
+      birthday: validateField("birthday"),
+    };
+    setErrors(nextErrors);
+    if (Object.values(nextErrors).some(Boolean)) {
+      return;
+    }
     if (onSave) {
       onSave();
     }
@@ -10,7 +44,7 @@ export default function ProfileForm({ profile, onUpdate, onReset, onSave, saved,
 
   return (
     <div className="profile-main" data-node-id="8:880">
-      <form className="profile-card" id="profile" onSubmit={handleSubmit} data-node-id="8:881">
+      <form className="profile-card" id="profile" onSubmit={handleSubmit} noValidate data-node-id="8:881">
         <div className="profile-card-heading" data-node-id="8:882">
           <div>
             <h2 data-node-id="8:884">THÔNG TIN CÁ NHÂN</h2>
@@ -22,7 +56,18 @@ export default function ProfileForm({ profile, onUpdate, onReset, onSave, saved,
         <div className="profile-fields" data-node-id="8:889">
           <label className="profile-field" data-node-id="8:891">
             <span data-node-id="8:892">Họ và tên <b>*</b></span>
-            <input name="name" value={profile.name} onChange={onUpdate} required autoComplete="name" data-node-id="8:893" />
+            <input
+              className={errors.name ? "tt-field-invalid" : undefined}
+              name="name"
+              value={profile.name}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              maxLength={150}
+              required
+              autoComplete="name"
+              data-node-id="8:893"
+            />
+            {errors.name && <span className="tt-field-error">{errors.name}</span>}
           </label>
           <label className="profile-field" data-node-id="8:895">
             <span data-node-id="8:896">Email <b>*</b></span>
@@ -30,14 +75,37 @@ export default function ProfileForm({ profile, onUpdate, onReset, onSave, saved,
           </label>
           <label className="profile-field" data-node-id="8:900">
             <span data-node-id="8:901">Số điện thoại <b>*</b></span>
-            <input name="phone" type="tel" value={profile.phone} onChange={onUpdate} required autoComplete="tel" data-node-id="8:902" />
+            <input
+              className={errors.phone ? "tt-field-invalid" : undefined}
+              name="phone"
+              type="tel"
+              inputMode="tel"
+              maxLength={15}
+              placeholder="VD: 0912345678"
+              value={profile.phone}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              required
+              autoComplete="tel"
+              data-node-id="8:902"
+            />
+            {errors.phone && <span className="tt-field-error">{errors.phone}</span>}
           </label>
           <label className="profile-field" data-node-id="8:904">
             <span data-node-id="8:905">Ngày sinh</span>
             <span className="profile-input-with-icon" data-node-id="8:906">
-              <input name="birthday" value={profile.birthday} onChange={onUpdate} data-node-id="8:907" />
+              <input
+                className={errors.birthday ? "tt-field-invalid" : undefined}
+                name="birthday"
+                placeholder="YYYY-MM-DD"
+                value={profile.birthday}
+                onChange={handleChange}
+                onBlur={handleBlur}
+                data-node-id="8:907"
+              />
               <IconCalendar data-node-id="8:1038" />
             </span>
+            {errors.birthday && <span className="tt-field-error">{errors.birthday}</span>}
           </label>
           <fieldset className="profile-gender" data-node-id="8:909">
             <legend data-node-id="8:910">Giới tính <span>(không bắt buộc)</span></legend>

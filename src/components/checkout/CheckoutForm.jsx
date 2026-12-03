@@ -5,8 +5,14 @@ const formatPrice = (price) => `${Number(price || 0).toLocaleString("vi-VN")} �
 
 const PAYMENT_ICONS = { COD: IconTruck, VNPAY: IconQrcode, MOMO: IconCreditCard };
 
-function CheckoutField({ label, children, className = "" }) {
-  return <label className={`checkout-field ${className}`}><span>{label}</span>{children}</label>;
+function CheckoutField({ label, error, children, className = "" }) {
+  return (
+    <label className={`checkout-field ${className}`}>
+      <span>{label}</span>
+      {children}
+      {error && <span className="tt-field-error">{error}</span>}
+    </label>
+  );
 }
 
 function CheckoutSection({ number, title, children, note }) {
@@ -39,7 +45,9 @@ function ChoiceCard({ name, value, selected, onChange, title, description, icon:
 
 export default function CheckoutForm({
   form,
+  fieldErrors = {},
   onFieldChange,
+  onFieldBlur,
   onLocationChange,
   addresses = [],
   selectedAddressId = "",
@@ -55,20 +63,22 @@ export default function CheckoutForm({
   const bind = (name) => ({
     name,
     value: form[name] ?? "",
+    className: fieldErrors[name] ? "tt-field-invalid" : undefined,
     onChange: (event) => onFieldChange(name, event.target.value),
+    onBlur: (event) => onFieldBlur?.(name, event.target.value),
   });
 
   return (
     <div className="checkout-form-column">
       <CheckoutSection number="01" title="THÔNG TIN LIÊN HỆ" note="* Thông tin bắt buộc">
         <div className="checkout-field-grid">
-          <CheckoutField label="Họ và tên *">
+          <CheckoutField label="Họ và tên *" error={fieldErrors.customerName}>
             <input {...bind("customerName")} autoComplete="name" placeholder="Nhập họ và tên người nhận" maxLength={150} required />
           </CheckoutField>
-          <CheckoutField label="Số điện thoại *">
-            <input {...bind("customerPhone")} type="tel" autoComplete="tel" placeholder="Nhập số điện thoại" pattern="[0-9+()\-\s.]{8,20}" title="Số điện thoại từ 8 đến 20 ký tự" required />
+          <CheckoutField label="Số điện thoại *" error={fieldErrors.customerPhone}>
+            <input {...bind("customerPhone")} type="tel" inputMode="tel" autoComplete="tel" placeholder="VD: 0912345678" maxLength={15} required />
           </CheckoutField>
-          <CheckoutField label="Email *" className="checkout-field-wide">
+          <CheckoutField label="Email *" error={fieldErrors.customerEmail} className="checkout-field-wide">
             <input {...bind("customerEmail")} type="email" autoComplete="email" placeholder="Nhập email của bạn" maxLength={190} required />
           </CheckoutField>
         </div>
@@ -105,10 +115,16 @@ export default function CheckoutForm({
             wardCode={form.wardCode}
             onChange={onLocationChange}
             renderField={(label, control, key) => (
-              <CheckoutField label={label} key={key}>{control}</CheckoutField>
+              <CheckoutField
+                label={label}
+                key={key}
+                error={key === "province" ? fieldErrors.provinceCode : key === "ward" ? fieldErrors.wardCode : ""}
+              >
+                {control}
+              </CheckoutField>
             )}
           />
-          <CheckoutField label="Địa chỉ cụ thể *" className="checkout-field-wide">
+          <CheckoutField label="Địa chỉ cụ thể *" error={fieldErrors.addressLine} className="checkout-field-wide">
             <input {...bind("addressLine")} autoComplete="street-address" placeholder="Số nhà, tên đường, tòa nhà / căn hộ" maxLength={255} required />
           </CheckoutField>
         </div>

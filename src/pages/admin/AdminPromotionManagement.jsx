@@ -126,92 +126,136 @@ function CouponForm({ initial, onSave, onClose, loading, error }) {
     setForm((f) => ({ ...f, code: sanitized }));
   };
 
+  const validateField = (key, currentForm = form) => {
+    switch (key) {
+      case 'code': {
+        const code = (currentForm.code || '').trim().toUpperCase();
+        if (code.length < 2 || code.length > 50 || !/^[A-Z0-9]+$/.test(code)) {
+          return 'Mã khuyến mãi phải từ 2 đến 50 ký tự, chỉ chứa A-Z và 0-9.';
+        }
+        return '';
+      }
+      case 'status':
+        return ['ACTIVE', 'INACTIVE'].includes(currentForm.status) ? '' : 'Trạng thái không hợp lệ.';
+      case 'name': {
+        const name = (currentForm.name || '').trim();
+        return name.length < 2 || name.length > 150 ? 'Tên chương trình phải từ 2 đến 150 ký tự.' : '';
+      }
+      case 'description':
+        return (currentForm.description || '').trim().length > 500 ? 'Mô tả tối đa 500 ký tự.' : '';
+      case 'discountType':
+        return ['PERCENTAGE', 'FIXED'].includes(currentForm.discountType) ? '' : 'Loại giảm giá không hợp lệ.';
+      case 'discountValue': {
+        const dVal = Number(currentForm.discountValue);
+        if (currentForm.discountValue === '' || Number.isNaN(dVal) || dVal <= 0) {
+          return 'Giá trị giảm phải là số lớn hơn 0.';
+        }
+        if (currentForm.discountType === 'PERCENTAGE' && dVal > 100) {
+          return 'Giảm phần trăm phải lớn hơn 0 và tối đa 100%.';
+        }
+        if (currentForm.discountType === 'FIXED' && dVal > 9999999999999) {
+          return 'Giảm cố định tối đa 9,999,999,999,999.';
+        }
+        return '';
+      }
+      case 'minOrderValue': {
+        const minOrder = Number(currentForm.minOrderValue);
+        if (currentForm.minOrderValue === '' || Number.isNaN(minOrder) || minOrder < 0 || minOrder > 9999999999999) {
+          return 'Đơn tối thiểu phải từ 0 đến 9,999,999,999,999.';
+        }
+        return '';
+      }
+      case 'maxDiscountAmount': {
+        if (currentForm.maxDiscountAmount === '') return '';
+        const maxDiscount = Number(currentForm.maxDiscountAmount);
+        if (Number.isNaN(maxDiscount) || maxDiscount <= 0 || maxDiscount > 9999999999999) {
+          return 'Giảm tối đa phải lớn hơn 0 và tối đa 9,999,999,999,999.';
+        }
+        return '';
+      }
+      case 'usageLimit': {
+        if (currentForm.usageLimit === '') return '';
+        const usageLimit = Number(currentForm.usageLimit);
+        if (!Number.isInteger(usageLimit) || usageLimit < 1 || usageLimit > 2147483647) {
+          return 'Tổng lượt dùng phải là số nguyên từ 1 đến 2,147,483,647.';
+        }
+        return '';
+      }
+      case 'perUserUsageLimit': {
+        const perUserLimit = Number(currentForm.perUserUsageLimit);
+        if (currentForm.perUserUsageLimit === '' || !Number.isInteger(perUserLimit) || perUserLimit < 1 || perUserLimit > 2147483647) {
+          return 'Giới hạn mỗi khách phải là số nguyên từ 1 đến 2,147,483,647.';
+        }
+        if (currentForm.usageLimit !== '') {
+          const usageLimit = Number(currentForm.usageLimit);
+          if (Number.isInteger(usageLimit) && perUserLimit > usageLimit) {
+            return 'Giới hạn mỗi khách không được vượt quá tổng lượt dùng.';
+          }
+        }
+        return '';
+      }
+      case 'startsAt': {
+        const startDate = currentForm.startsAt ? new Date(currentForm.startsAt) : null;
+        if (!startDate || Number.isNaN(startDate.getTime())) {
+          return 'Vui lòng chọn thời gian bắt đầu hợp lệ.';
+        }
+        return '';
+      }
+      case 'expiresAt': {
+        const startDate = currentForm.startsAt ? new Date(currentForm.startsAt) : null;
+        const endDate = currentForm.expiresAt ? new Date(currentForm.expiresAt) : null;
+        if (!endDate || Number.isNaN(endDate.getTime())) {
+          return 'Vui lòng chọn thời gian kết thúc hợp lệ.';
+        }
+        if (startDate && !Number.isNaN(startDate.getTime()) && endDate <= startDate) {
+          return 'Thời gian kết thúc phải sau thời gian bắt đầu.';
+        }
+        if (endDate <= new Date()) {
+          return 'Thời gian kết thúc phải ở trong tương lai.';
+        }
+        return '';
+      }
+      default:
+        return '';
+    }
+  };
+
+  const handleBlur = (key) => () => {
+    const msg = validateField(key);
+    setFieldErrors((fe) => ({ ...fe, [key]: msg }));
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     setLocalError('');
     const errs = {};
-    const messages = [];
-    const addErr = (key, msg) => {
-      errs[key] = true;
-      if (!messages.includes(msg)) messages.push(msg);
-    };
-
-    const code = form.code.trim().toUpperCase();
-    if (code.length < 2 || code.length > 50 || !/^[A-Z0-9]+$/.test(code)) {
-      addErr('code', 'Mã khuyến mãi phải từ 2 đến 50 ký tự, chỉ chứa chữ in hoa A-Z và số 0-9.');
-    }
-    if (!['ACTIVE', 'INACTIVE'].includes(form.status)) {
-      addErr('status', 'Trạng thái chỉ được chọn ACTIVE hoặc INACTIVE.');
-    }
-    const name = form.name.trim();
-    if (name.length < 2 || name.length > 150) {
-      addErr('name', 'Tên chương trình phải từ 2 đến 150 ký tự.');
-    }
-    if (form.description.trim().length > 500) {
-      addErr('description', 'Mô tả tối đa 500 ký tự.');
-    }
-    if (!['PERCENTAGE', 'FIXED'].includes(form.discountType)) {
-      addErr('discountType', 'Loại giảm giá không hợp lệ.');
-    }
-
-    const dVal = Number(form.discountValue);
-    if (form.discountValue === '' || Number.isNaN(dVal) || dVal <= 0) {
-      addErr('discountValue', 'Giá trị giảm phải là số lớn hơn 0.');
-    } else if (form.discountType === 'PERCENTAGE' && dVal > 100) {
-      addErr('discountValue', 'Giảm phần trăm phải lớn hơn 0 và tối đa 100%.');
-    } else if (form.discountType === 'FIXED' && dVal > 9999999999999) {
-      addErr('discountValue', 'Giảm cố định tối đa 9,999,999,999,999.');
-    }
-
-    const minOrder = Number(form.minOrderValue);
-    if (form.minOrderValue === '' || Number.isNaN(minOrder) || minOrder < 0 || minOrder > 9999999999999) {
-      addErr('minOrderValue', 'Đơn tối thiểu phải từ 0 đến 9,999,999,999,999.');
-    }
-
-    let maxDiscount = null;
-    if (form.maxDiscountAmount !== '') {
-      maxDiscount = Number(form.maxDiscountAmount);
-      if (Number.isNaN(maxDiscount) || maxDiscount <= 0 || maxDiscount > 9999999999999) {
-        addErr('maxDiscountAmount', 'Giảm tối đa phải lớn hơn 0 và tối đa 9,999,999,999,999.');
-      }
-    }
-
-    let usageLimit = null;
-    if (form.usageLimit !== '') {
-      usageLimit = Number(form.usageLimit);
-      if (!Number.isInteger(usageLimit) || usageLimit < 1 || usageLimit > 2147483647) {
-        addErr('usageLimit', 'Tổng lượt dùng phải là số nguyên từ 1 đến 2,147,483,647.');
-      }
-    }
-
-    const perUserLimit = Number(form.perUserUsageLimit);
-    if (form.perUserUsageLimit === '' || !Number.isInteger(perUserLimit) || perUserLimit < 1 || perUserLimit > 2147483647) {
-      addErr('perUserUsageLimit', 'Giới hạn mỗi khách phải là số nguyên từ 1 đến 2,147,483,647.');
-    } else if (usageLimit !== null && Number.isInteger(usageLimit) && perUserLimit > usageLimit) {
-      addErr('perUserUsageLimit', 'Giới hạn mỗi khách không được vượt quá tổng lượt dùng.');
-    }
-
-    const startDate = form.startsAt ? new Date(form.startsAt) : null;
-    const endDate = form.expiresAt ? new Date(form.expiresAt) : null;
-    if (!startDate || Number.isNaN(startDate.getTime())) {
-      addErr('startsAt', 'Vui lòng chọn thời gian bắt đầu hợp lệ.');
-    }
-    if (!endDate || Number.isNaN(endDate.getTime())) {
-      addErr('expiresAt', 'Vui lòng chọn thời gian kết thúc hợp lệ.');
-    } else {
-      if (startDate && !Number.isNaN(startDate.getTime()) && endDate <= startDate) {
-        addErr('expiresAt', 'Thời gian kết thúc phải sau thời gian bắt đầu.');
-      }
-      if (endDate <= new Date()) {
-        addErr('expiresAt', 'Thời gian kết thúc phải ở trong tương lai.');
+    let firstMsg = '';
+    const keys = [
+      'code', 'status', 'name', 'description', 'discountType', 'discountValue',
+      'minOrderValue', 'maxDiscountAmount', 'usageLimit', 'perUserUsageLimit',
+      'startsAt', 'expiresAt',
+    ];
+    for (const k of keys) {
+      const msg = validateField(k);
+      if (msg) {
+        errs[k] = msg;
+        if (!firstMsg) firstMsg = msg;
       }
     }
 
     if (Object.keys(errs).length > 0) {
       setFieldErrors(errs);
-      setLocalError(messages[0]);
+      setLocalError(firstMsg);
       return;
     }
+
+    const code = form.code.trim().toUpperCase();
+    const name = form.name.trim();
+    const dVal = Number(form.discountValue);
+    const minOrder = Number(form.minOrderValue);
+    const maxDiscount = form.maxDiscountAmount !== '' ? Number(form.maxDiscountAmount) : null;
+    const usageLimit = form.usageLimit !== '' ? Number(form.usageLimit) : null;
+    const perUserLimit = Number(form.perUserUsageLimit);
 
     const payload = {
       code,
@@ -256,10 +300,11 @@ function CouponForm({ initial, onSave, onClose, loading, error }) {
               <div className="promo-form-group">
                 <label htmlFor="pf-code">Mã khuyến mãi <span className="req">*</span></label>
                 <input id="pf-code" className={fieldErrors.code ? 'promo-input-invalid' : undefined} required maxLength={50} placeholder="VD: QUOCKHANH29"
-                  value={form.code} onChange={handleCodeChange}
+                  value={form.code} onChange={handleCodeChange} onBlur={handleBlur('code')}
                   pattern="[A-Z0-9]+"
                   disabled={isEdit} // code không đổi khi sửa
                 />
+                {fieldErrors.code && <span className="tt-field-error">{fieldErrors.code}</span>}
                 <small className="promo-hint">
                   {isEdit ? 'Mã không thể thay đổi sau khi tạo.' : 'Chữ in hoa không dấu và số, viết liền.'}
                 </small>
@@ -279,14 +324,16 @@ function CouponForm({ initial, onSave, onClose, loading, error }) {
             <div className="promo-form-group">
               <label htmlFor="pf-name">Tên chương trình <span className="req">*</span></label>
               <input id="pf-name" className={fieldErrors.name ? 'promo-input-invalid' : undefined} required maxLength={150} placeholder="VD: Ưu đãi mùa hè"
-                value={form.name} onChange={set('name')} />
+                value={form.name} onChange={set('name')} onBlur={handleBlur('name')} />
+              {fieldErrors.name && <span className="tt-field-error">{fieldErrors.name}</span>}
             </div>
 
             <div className="promo-form-group">
               <label htmlFor="pf-desc">Mô tả</label>
               <textarea id="pf-desc" className={`om-textarea${fieldErrors.description ? ' promo-input-invalid' : ''}`} rows={2} maxLength={500}
                 placeholder="Mô tả ngắn về chương trình (tùy chọn)"
-                value={form.description} onChange={set('description')} />
+                value={form.description} onChange={set('description')} onBlur={handleBlur('description')} />
+              {fieldErrors.description && <span className="tt-field-error">{fieldErrors.description}</span>}
             </div>
 
             {/* Loại & giá trị giảm */}
@@ -312,7 +359,8 @@ function CouponForm({ initial, onSave, onClose, loading, error }) {
                 <input id="pf-dval" className={fieldErrors.discountValue ? 'promo-input-invalid' : undefined} type="number" required min={0.01}
                   max={form.discountType === 'PERCENTAGE' ? 100 : 9999999999999}
                   step="any" placeholder="VD: 10"
-                  value={form.discountValue} onChange={set('discountValue')} />
+                  value={form.discountValue} onChange={set('discountValue')} onBlur={handleBlur('discountValue')} />
+                {fieldErrors.discountValue && <span className="tt-field-error">{fieldErrors.discountValue}</span>}
               </div>
             </div>
 
@@ -320,7 +368,8 @@ function CouponForm({ initial, onSave, onClose, loading, error }) {
               <div className="promo-form-group">
                 <label htmlFor="pf-min">Đơn tối thiểu (₫) <span className="req">*</span></label>
                 <input id="pf-min" className={fieldErrors.minOrderValue ? 'promo-input-invalid' : undefined} type="number" min={0} max={9999999999999} step="1000" placeholder="VD: 500000"
-                  value={form.minOrderValue} onChange={set('minOrderValue')} />
+                  value={form.minOrderValue} onChange={set('minOrderValue')} onBlur={handleBlur('minOrderValue')} />
+                {fieldErrors.minOrderValue && <span className="tt-field-error">{fieldErrors.minOrderValue}</span>}
               </div>
               <div className="promo-form-group">
                 <label htmlFor="pf-maxd">
@@ -328,7 +377,8 @@ function CouponForm({ initial, onSave, onClose, loading, error }) {
                   <small className="promo-hint">(tùy chọn, dùng cho %)</small>
                 </label>
                 <input id="pf-maxd" className={fieldErrors.maxDiscountAmount ? 'promo-input-invalid' : undefined} type="number" min={1} max={9999999999999} step="1000" placeholder="VD: 100000"
-                  value={form.maxDiscountAmount} onChange={set('maxDiscountAmount')} />
+                  value={form.maxDiscountAmount} onChange={set('maxDiscountAmount')} onBlur={handleBlur('maxDiscountAmount')} />
+                {fieldErrors.maxDiscountAmount && <span className="tt-field-error">{fieldErrors.maxDiscountAmount}</span>}
               </div>
             </div>
 
@@ -341,7 +391,8 @@ function CouponForm({ initial, onSave, onClose, loading, error }) {
                   <small className="promo-hint">(để trống = không giới hạn)</small>
                 </label>
                 <input id="pf-ulimit" className={fieldErrors.usageLimit ? 'promo-input-invalid' : undefined} type="number" min={1} max={2147483647} step={1} placeholder="VD: 200"
-                  value={form.usageLimit} onChange={set('usageLimit')} />
+                  value={form.usageLimit} onChange={set('usageLimit')} onBlur={handleBlur('usageLimit')} />
+                {fieldErrors.usageLimit && <span className="tt-field-error">{fieldErrors.usageLimit}</span>}
                 {isEdit && initial?.usageCount > 0 && (
                   <small className="promo-hint">Đã dùng: {initial.usageCount} — không được thấp hơn con số này.</small>
                 )}
@@ -349,7 +400,8 @@ function CouponForm({ initial, onSave, onClose, loading, error }) {
               <div className="promo-form-group">
                 <label htmlFor="pf-perlimit">Mỗi khách tối đa <span className="req">*</span></label>
                 <input id="pf-perlimit" className={fieldErrors.perUserUsageLimit ? 'promo-input-invalid' : undefined} type="number" required min={1} max={2147483647} step={1} placeholder="VD: 1"
-                  value={form.perUserUsageLimit} onChange={set('perUserUsageLimit')} />
+                  value={form.perUserUsageLimit} onChange={set('perUserUsageLimit')} onBlur={handleBlur('perUserUsageLimit')} />
+                {fieldErrors.perUserUsageLimit && <span className="tt-field-error">{fieldErrors.perUserUsageLimit}</span>}
               </div>
             </div>
 
@@ -359,13 +411,15 @@ function CouponForm({ initial, onSave, onClose, loading, error }) {
               <div className="promo-form-group">
                 <label htmlFor="pf-start">Bắt đầu <span className="req">*</span></label>
                 <input id="pf-start" className={fieldErrors.startsAt ? 'promo-input-invalid' : undefined} type="datetime-local" required
-                  value={form.startsAt} onChange={set('startsAt')} />
+                  value={form.startsAt} onChange={set('startsAt')} onBlur={handleBlur('startsAt')} />
+                {fieldErrors.startsAt && <span className="tt-field-error">{fieldErrors.startsAt}</span>}
               </div>
               <div className="promo-form-group">
                 <label htmlFor="pf-end">Kết thúc <span className="req">*</span></label>
                 <input id="pf-end" className={fieldErrors.expiresAt ? 'promo-input-invalid' : undefined} type="datetime-local" required
                   min={form.startsAt || undefined}
-                  value={form.expiresAt} onChange={set('expiresAt')} />
+                  value={form.expiresAt} onChange={set('expiresAt')} onBlur={handleBlur('expiresAt')} />
+                {fieldErrors.expiresAt && <span className="tt-field-error">{fieldErrors.expiresAt}</span>}
               </div>
             </div>
 

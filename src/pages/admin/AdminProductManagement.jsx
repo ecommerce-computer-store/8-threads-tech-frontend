@@ -330,14 +330,16 @@ function ImageUploadZone({ images = [], onChange, maxCount = 6, hint, onUploadin
 /* ═══════════════════════════════════════════════
    VARIANT ITEM trong modal
 ═══════════════════════════════════════════════ */
-function VariantItem({ variant, index, onChange, onRemove, canRemove, onUploadingChange, errors = {} }) {
+function VariantItem({ variant, index, onChange, onRemove, canRemove, onUploadingChange, errors = {}, onBlurField }) {
   const update = (key) => (e) =>
     onChange(index, { ...variant, [key]: e.target.value });
 
   const updateImages = (imgs) =>
     onChange(index, { ...variant, images: imgs });
 
-  const cls = (field) => (errors[`v_${index}_${field}`] ? 'pm-input-invalid' : undefined);
+  const errMsg = (field) => errors[`v_${index}_${field}`];
+  const cls = (field) => (errMsg(field) ? 'pm-input-invalid' : undefined);
+  const blur = (field) => () => onBlurField?.(`v_${index}_${field}`);
 
   return (
     <div className="pm-variant-item">
@@ -351,8 +353,10 @@ function VariantItem({ variant, index, onChange, onRemove, canRemove, onUploadin
             maxLength={80}
             value={variant.sku || ''}
             onChange={update('sku')}
+            onBlur={blur('sku')}
             placeholder="VD: THREAD-75-BLACK"
           />
+          {errMsg('sku') && <span className="tt-field-error">{errMsg('sku')}</span>}
         </label>
         <label>
           Tên phiên bản
@@ -361,15 +365,18 @@ function VariantItem({ variant, index, onChange, onRemove, canRemove, onUploadin
             maxLength={255}
             value={variant.name || ''}
             onChange={update('name')}
+            onBlur={blur('name')}
             placeholder="VD: Đen / Linear Red"
           />
+          {errMsg('name') && <span className="tt-field-error">{errMsg('name')}</span>}
         </label>
         <label>
           Trạng thái
-          <select className={cls('status')} value={variant.status || 'ACTIVE'} onChange={update('status')}>
+          <select className={cls('status')} value={variant.status || 'ACTIVE'} onChange={update('status')} onBlur={blur('status')}>
             <option value="ACTIVE">ACTIVE</option>
             <option value="INACTIVE">INACTIVE</option>
           </select>
+          {errMsg('status') && <span className="tt-field-error">{errMsg('status')}</span>}
         </label>
       </div>
 
@@ -378,7 +385,8 @@ function VariantItem({ variant, index, onChange, onRemove, canRemove, onUploadin
           <span style={{ display: 'flex' }}>
             Màu sắc <span className="pm-req">*</span>
           </span>
-          <input className={cls('color')} maxLength={100} value={variant.color || ''} onChange={update('color')} placeholder="Vd: Đen" />
+          <input className={cls('color')} maxLength={100} value={variant.color || ''} onChange={update('color')} onBlur={blur('color')} placeholder="Vd: Đen" />
+          {errMsg('color') && <span className="tt-field-error">{errMsg('color')}</span>}
         </label>
         <label>
           <span style={{ display: 'flex' }}>
@@ -386,12 +394,14 @@ function VariantItem({ variant, index, onChange, onRemove, canRemove, onUploadin
           </span>
           <div className="pm-color-pick">
             <input type="color" value={/^#[0-9a-fA-F]{6}$/.test(variant.colorHex || '') ? variant.colorHex : '#1c1c1c'} onChange={update('colorHex')} />
-            <input className={cls('colorHex')} maxLength={7} value={variant.colorHex || '#1c1c1c'} onChange={update('colorHex')} placeholder="#1c1c1c" />
+            <input className={cls('colorHex')} maxLength={7} value={variant.colorHex || '#1c1c1c'} onChange={update('colorHex')} onBlur={blur('colorHex')} placeholder="#1c1c1c" />
           </div>
+          {errMsg('colorHex') && <span className="tt-field-error">{errMsg('colorHex')}</span>}
         </label>
         <label>
           Chi tiết Switch
-          <input className={cls('switchName')} maxLength={100} value={variant.switchName || ''} onChange={update('switchName')} placeholder="Vd: Linear Red" />
+          <input className={cls('switchName')} maxLength={100} value={variant.switchName || ''} onChange={update('switchName')} onBlur={blur('switchName')} placeholder="Vd: Linear Red" />
+          {errMsg('switchName') && <span className="tt-field-error">{errMsg('switchName')}</span>}
         </label>
       </div>
 
@@ -400,17 +410,20 @@ function VariantItem({ variant, index, onChange, onRemove, canRemove, onUploadin
           <span style={{ display: 'flex' }}>
             Giá bán (₫) <span className="pm-req">*</span>
           </span>
-          <input className={cls('price')} type="number" min="1" max="9999999999999" step="any" value={variant.price ?? ''} onChange={update('price')} placeholder="175000" />
+          <input className={cls('price')} type="number" min="1" max="9999999999999" step="any" value={variant.price ?? ''} onChange={update('price')} onBlur={blur('price')} placeholder="175000" />
+          {errMsg('price') && <span className="tt-field-error">{errMsg('price')}</span>}
         </label>
         <label>
           Giá gốc (₫)
-          <input className={cls('compareAtPrice')} type="number" min="1" max="9999999999999" step="any" value={variant.compareAtPrice ?? ''} onChange={update('compareAtPrice')} placeholder="Để trống nếu không có" />
+          <input className={cls('compareAtPrice')} type="number" min="1" max="9999999999999" step="any" value={variant.compareAtPrice ?? ''} onChange={update('compareAtPrice')} onBlur={blur('compareAtPrice')} placeholder="Để trống nếu không có" />
+          {errMsg('compareAtPrice') && <span className="tt-field-error">{errMsg('compareAtPrice')}</span>}
         </label>
         <label>
           <span style={{ display: 'flex' }}>
             Tồn kho <span className="pm-req">*</span>
           </span>
-          <input className={cls('stockQuantity')} type="number" min="0" max="2147483647" step="1" value={variant.stockQuantity ?? 0} onChange={update('stockQuantity')} placeholder="0" />
+          <input className={cls('stockQuantity')} type="number" min="0" max="2147483647" step="1" value={variant.stockQuantity ?? 0} onChange={update('stockQuantity')} onBlur={blur('stockQuantity')} placeholder="0" />
+          {errMsg('stockQuantity') && <span className="tt-field-error">{errMsg('stockQuantity')}</span>}
         </label>
       </div>
 
@@ -562,10 +575,81 @@ function ProductDialog({ product, categories, brands, onClose, onSave }) {
   const removeVariant = (index) =>
     setVariants((vs) => vs.filter((_, i) => i !== index));
 
+  const validateSingleField = (key) => {
+    if (key === 'name') {
+      const n = form.name.trim();
+      return n.length < 2 || n.length > 255 ? 'Tên sản phẩm phải từ 2 đến 255 ký tự.' : '';
+    }
+    if (key === 'slug') {
+      const s = form.slug.trim();
+      return s.length < 2 || s.length > 280 || !/^[a-z0-9-]+$/.test(s)
+        ? 'Slug phải từ 2 đến 280 ký tự và chỉ chứa a-z, 0-9, -.' : '';
+    }
+    if (key === 'categoryId') {
+      return !form.categoryId ? 'Vui lòng chọn danh mục sản phẩm.' : '';
+    }
+    if (key === 'badge') {
+      return form.badge.trim().length > 500 ? 'Badge tối đa 500 ký tự.' : '';
+    }
+    if (key === 'status') {
+      return !['ACTIVE', 'INACTIVE'].includes(form.status) ? 'Trạng thái không hợp lệ.' : '';
+    }
+    if (key.startsWith('v_')) {
+      const parts = key.split('_');
+      const idx = Number(parts[1]);
+      const field = parts.slice(2).join('_');
+      const v = variants[idx];
+      if (!v) return '';
+      if (field === 'sku') {
+        const sku = (v.sku || '').trim();
+        if (sku.length < 2 || sku.length > 80 || !/^[A-Za-z0-9_-]+$/.test(sku)) {
+          return 'SKU phải từ 2 đến 80 ký tự (A-Z, a-z, 0-9, -, _).';
+        }
+        const dup = variants.some((other, j) => j !== idx && (other.sku || '').trim().toUpperCase() === sku.toUpperCase());
+        return dup ? `Mã SKU "${sku}" bị trùng giữa các phiên bản.` : '';
+      }
+      if (field === 'name') return (v.name || '').trim().length > 255 ? 'Tên phiên bản tối đa 255 ký tự.' : '';
+      if (field === 'status') return !['ACTIVE', 'INACTIVE'].includes(v.status || 'ACTIVE') ? 'Trạng thái không hợp lệ.' : '';
+      if (field === 'color') {
+        const c = (v.color || '').trim();
+        return c.length < 1 || c.length > 100 ? 'Tên màu sắc phải từ 1 đến 100 ký tự.' : '';
+      }
+      if (field === 'colorHex') {
+        return !/^#[0-9a-fA-F]{6}$/.test((v.colorHex || '').trim()) ? 'Mã màu HEX phải đúng định dạng #RRGGBB.' : '';
+      }
+      if (field === 'switchName') return (v.switchName || '').trim().length > 100 ? 'Chi tiết switch tối đa 100 ký tự.' : '';
+      if (field === 'price') {
+        const p = Number(v.price);
+        return v.price === '' || v.price == null || Number.isNaN(p) || p <= 0 || p > 9999999999999
+          ? 'Giá bán phải > 0 và tối đa 9,999,999,999,999.' : '';
+      }
+      if (field === 'compareAtPrice') {
+        if (v.compareAtPrice === '' || v.compareAtPrice == null) return '';
+        const p = Number(v.price);
+        const cmp = Number(v.compareAtPrice);
+        return Number.isNaN(cmp) || cmp <= 0 || cmp > 9999999999999 || (!Number.isNaN(p) && cmp < p)
+          ? 'Giá gốc phải > 0, ≥ giá bán và tối đa 9,999,999,999,999.' : '';
+      }
+      if (field === 'stockQuantity') {
+        const stockStr = String(v.stockQuantity ?? '').trim();
+        const stock = Number(stockStr);
+        return stockStr === '' || !Number.isInteger(stock) || stock < 0 || stock > 2147483647
+          ? 'Tồn kho phải là số nguyên từ 0 đến 2,147,483,647.' : '';
+      }
+    }
+    return '';
+  };
+
+  const handleFieldBlur = (key) => {
+    const msg = validateSingleField(key);
+    setFieldErrors((fe) => ({ ...fe, [key]: msg }));
+  };
+
   const handleNameBlur = () => {
     if (!form.slug && form.name) {
       setForm((f) => ({ ...f, slug: toSlug(f.name) }));
     }
+    handleFieldBlur('name');
   };
 
   const submit = async (e) => {
@@ -574,7 +658,7 @@ function ProductDialog({ product, categories, brands, onClose, onSave }) {
     const errs = {};
     const messages = [];
     const addErr = (key, msg) => {
-      errs[key] = true;
+      errs[key] = msg;
       if (!messages.includes(msg)) messages.push(msg);
     };
 
@@ -782,6 +866,7 @@ function ProductDialog({ product, categories, brands, onClose, onSave }) {
                   onBlur={handleNameBlur}
                   placeholder="Ví dụ: THREAD Magnetic Switch"
                 />
+                {fieldErrors.name && <span className="tt-field-error">{fieldErrors.name}</span>}
               </label>
 
               <label>
@@ -794,8 +879,10 @@ function ProductDialog({ product, categories, brands, onClose, onSave }) {
                   maxLength={280}
                   value={form.slug}
                   onChange={updateForm('slug')}
+                  onBlur={() => handleFieldBlur('slug')}
                   placeholder="thread-magnetic-switch"
                 />
+                {fieldErrors.slug && <span className="tt-field-error">{fieldErrors.slug}</span>}
               </label>
 
               <div className="pm-form-grid">
@@ -812,12 +899,13 @@ function ProductDialog({ product, categories, brands, onClose, onSave }) {
                   <span style={{ display: 'flex' }}>
                     Danh mục <span className="pm-req">*</span>
                   </span>
-                  <select className={fieldErrors.categoryId ? 'pm-input-invalid' : undefined} value={form.categoryId} onChange={updateForm('categoryId')} required>
+                  <select className={fieldErrors.categoryId ? 'pm-input-invalid' : undefined} value={form.categoryId} onChange={updateForm('categoryId')} onBlur={() => handleFieldBlur('categoryId')} required>
                     <option value="">— Chọn danh mục —</option>
                     {categories.map((c) => (
                       <option key={c.id} value={c.id}>{c.name}</option>
                     ))}
                   </select>
+                  {fieldErrors.categoryId && <span className="tt-field-error">{fieldErrors.categoryId}</span>}
                 </label>
               </div>
 
@@ -908,8 +996,10 @@ function ProductDialog({ product, categories, brands, onClose, onSave }) {
                     list="pm-badge-suggestions"
                     value={form.badge}
                     onChange={updateForm('badge')}
+                    onBlur={() => handleFieldBlur('badge')}
                     placeholder="Ví dụ: MỚI RA MẮT, HOT..."
                   />
+                  {fieldErrors.badge && <span className="tt-field-error">{fieldErrors.badge}</span>}
                   <datalist id="pm-badge-suggestions">
                     {BADGE_SUGGESTIONS.map((b) => (
                       <option key={b} value={b} />
@@ -953,6 +1043,7 @@ function ProductDialog({ product, categories, brands, onClose, onSave }) {
                     canRemove={variants.length > 1}
                     onUploadingChange={handleUploadingChange}
                     errors={fieldErrors}
+                    onBlurField={handleFieldBlur}
                   />
                 ))}
               </div>
