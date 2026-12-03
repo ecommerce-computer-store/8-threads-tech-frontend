@@ -69,9 +69,14 @@ function AccountSidebar() {
   );
 }
 
-function OrderProgress({ status, orderDate, awaitingReceipt }) {
+function OrderProgress({ status, orderDate, awaitingReceipt, paymentDeadlineText }) {
   const normalizedStatus = (status || "").toUpperCase();
   const isCancelled = normalizedStatus === "CANCELLED";
+  const awaitingPayment = normalizedStatus === "PENDING_PAYMENT";
+  // Đơn VNPAY/MoMo chưa trả: bước 2 là thanh toán, chưa tới bước shop xác nhận
+  const steps = awaitingPayment
+    ? ["Đã tiếp nhận", "Chờ thanh toán", "Chờ xác nhận", "Đang giao hàng", "Đã giao hàng"]
+    : orderSteps;
 
   // Determine which step is currently active or completed
   let activeStep = 1;
@@ -105,7 +110,7 @@ function OrderProgress({ status, orderDate, awaitingReceipt }) {
       aria-label={isCancelled ? "Đơn hàng đã hủy" : `Tiến trình đơn hàng: ${status}`}
       data-node-id="15:1326"
     >
-      {orderSteps.map((step, index) => {
+      {steps.map((step, index) => {
         const isComplete = !isCancelled && index <= completedUntil;
         const isActive = !isCancelled && index === activeStep;
         return (
@@ -129,7 +134,11 @@ function OrderProgress({ status, orderDate, awaitingReceipt }) {
                 : isComplete
                   ? "Đã xong"
                   : isActive
-                    ? (awaitingReceipt ? "Chờ bạn xác nhận" : "Đang xử lý")
+                    ? (awaitingReceipt
+                      ? "Chờ bạn xác nhận"
+                      : awaitingPayment
+                        ? (paymentDeadlineText ? `Chưa thanh toán · hạn ${paymentDeadlineText}` : "Chưa thanh toán")
+                        : "Đang xử lý")
                     : "Chưa diễn ra"}
             </small>
           </div>
@@ -139,10 +148,12 @@ function OrderProgress({ status, orderDate, awaitingReceipt }) {
   );
 }
 
-export default function OrderDetailMain({ order, onCancel, onConfirmReceived, onReloadOrder }) {
+export default function OrderDetailMain({ order, onCancel, onPay, onConfirmReceived, onReloadOrder }) {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [confirmingReceipt, setConfirmingReceipt] = useState(false);
   const [receiving, setReceiving] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState("");
   const [reviewTarget, setReviewTarget] = useState(null);
   const [reviewedItemIds, setReviewedItemIds] = useState([]);
   const [reviewNotice, setReviewNotice] = useState("");
@@ -171,6 +182,20 @@ export default function OrderDetailMain({ order, onCancel, onConfirmReceived, on
 
   const effectiveStatus = order.status || "PENDING";
   const isCancelled = effectiveStatus === "CANCELLED";
+  const awaitingPayment = effectiveStatus === "PENDING_PAYMENT";
+  const paymentDeadlineText = order.paymentDeadline
+    ? new Date(order.paymentDeadline).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
+    : "";
+  const handlePay = async () => {
+    setPaying(true);
+    setPayError("");
+    try {
+      await onPay?.(); // chuyển hướng sang cổng thanh toán
+    } catch (err) {
+      setPayError(err?.response?.data?.message || err?.message || "Không tạo được liên kết thanh toán.");
+      setPaying(false);
+    }
+  };
   // Shop đã giao nhưng khách chưa xác nhận: chưa cho đánh giá / đổi trả
   const awaitingReceipt = effectiveStatus === "DELIVERED" && Boolean(order.canConfirmReceived);
   const isReceived = effectiveStatus === "DELIVERED" && !awaitingReceipt;
@@ -225,10 +250,14 @@ export default function OrderDetailMain({ order, onCancel, onConfirmReceived, on
             </div>
             <div className="order-tracking">
               <h2>TIẾN TRÌNH ĐƠN HÀNG</h2>
-              <OrderProgress status={effectiveStatus} orderDate={orderDate} awaitingReceipt={awaitingReceipt} />
+              <OrderProgress status={effectiveStatus} orderDate={orderDate} awaitingReceipt={awaitingReceipt} paymentDeadlineText={paymentDeadlineText} />
               <p>
                 {isCancelled
                   ? "Đơn hàng đã được hủy."
+                  : awaitingPayment
+                    ? order.canPay
+                      ? `Đơn hàng chưa được thanh toán. Vui lòng thanh toán trước ${paymentDeadlineText} để giữ đơn; nếu lần trước thất bại, bạn có thể thanh toán lại.`
+                      : "Đơn hàng đã quá hạn thanh toán và sẽ được hủy tự động."
                   : awaitingReceipt
                     ? `Đơn hàng đã được giao. Bấm "Đã nhận hàng" khi bạn đã nhận đủ sản phẩm${autoReceiveText ? ` (hệ thống tự xác nhận lúc ${autoReceiveText})` : ""}.`
                   : effectiveStatus === "DELIVERED"
@@ -398,6 +427,17 @@ export default function OrderDetailMain({ order, onCancel, onConfirmReceived, on
               )}
             </section>
             <div className="order-detail-actions">
+              {awaitingPayment && order.canPay && (
+                <button
+                  type="button"
+                  className="order-button order-button--primary order-receive-button"
+                  onClick={handlePay}
+                  disabled={paying}
+                >
+                  <IconCreditCard size={16} /> {paying ? "ĐANG CHUYỂN..." : "THANH TOÁN LẠI"}
+                </button>
+              )}
+              {payError && <small role="alert">{payError}</small>}
               {awaitingReceipt && (
                 !confirmingReceipt ? (
                   <button
