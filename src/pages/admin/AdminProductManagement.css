@@ -930,6 +930,11 @@
 }
 
 /* Error */
+.pm-input-invalid {
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.18) !important;
+}
+
 .pm-dialog-error {
   margin: 0 24px;
   padding: 10px 12px;

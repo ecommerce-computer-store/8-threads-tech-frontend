@@ -137,6 +137,10 @@ function ImageUploadZone({ images = [], onChange, maxCount = 6, hint, onUploadin
         errors.push(`"${file.name}" không đúng định dạng (chỉ nhận JPEG, PNG, WebP).`);
         continue;
       }
+      if (file.size <= 0) {
+        errors.push(`"${file.name}" có dung lượng bằng 0 KB.`);
+        continue;
+      }
       if (file.size > MAX_IMAGE_SIZE_BYTES) {
         errors.push(`"${file.name}" vượt quá giới hạn 10 MB.`);
         continue;
@@ -192,10 +196,18 @@ function ImageUploadZone({ images = [], onChange, maxCount = 6, hint, onUploadin
     }
   };
 
+  const [urlInvalid, setUrlInvalid] = useState(false);
+
   const addUrl = () => {
     const url = urlInput.trim();
     if (!url) return;
     setUploadError('');
+    setUrlInvalid(false);
+    if ((!/^https?:\/\//i.test(url)) || url.length < 10 || url.length > 1000) {
+      setUrlInvalid(true);
+      setUploadError('URL ảnh phải bắt đầu bằng http:// hoặc https:// và dài từ 10 đến 1000 ký tự.');
+      return;
+    }
     if (normalizedImages.some((img) => img.imageUrl === url)) {
       setUrlInput('');
       return;
@@ -283,8 +295,9 @@ function ImageUploadZone({ images = [], onChange, maxCount = 6, hint, onUploadin
 
       <div className="pm-url-row">
         <input
+          className={urlInvalid ? 'pm-input-invalid' : undefined}
           value={urlInput}
-          onChange={(e) => setUrlInput(e.target.value)}
+          onChange={(e) => { setUrlInput(e.target.value); setUrlInvalid(false); }}
           onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addUrl())}
           placeholder="Hoặc dán URL ảnh (https://...) rồi nhấn Thêm..."
           disabled={normalizedImages.length >= maxCount || uploading}
@@ -317,12 +330,14 @@ function ImageUploadZone({ images = [], onChange, maxCount = 6, hint, onUploadin
 /* ═══════════════════════════════════════════════
    VARIANT ITEM trong modal
 ═══════════════════════════════════════════════ */
-function VariantItem({ variant, index, onChange, onRemove, canRemove, onUploadingChange }) {
+function VariantItem({ variant, index, onChange, onRemove, canRemove, onUploadingChange, errors = {} }) {
   const update = (key) => (e) =>
     onChange(index, { ...variant, [key]: e.target.value });
 
   const updateImages = (imgs) =>
     onChange(index, { ...variant, images: imgs });
+
+  const cls = (field) => (errors[`v_${index}_${field}`] ? 'pm-input-invalid' : undefined);
 
   return (
     <div className="pm-variant-item">
@@ -332,6 +347,8 @@ function VariantItem({ variant, index, onChange, onRemove, canRemove, onUploadin
             SKU <span className="pm-req">*</span>
           </span>
           <input
+            className={cls('sku')}
+            maxLength={80}
             value={variant.sku || ''}
             onChange={update('sku')}
             placeholder="VD: THREAD-75-BLACK"
@@ -340,6 +357,8 @@ function VariantItem({ variant, index, onChange, onRemove, canRemove, onUploadin
         <label>
           Tên phiên bản
           <input
+            className={cls('name')}
+            maxLength={255}
             value={variant.name || ''}
             onChange={update('name')}
             placeholder="VD: Đen / Linear Red"
@@ -347,7 +366,7 @@ function VariantItem({ variant, index, onChange, onRemove, canRemove, onUploadin
         </label>
         <label>
           Trạng thái
-          <select value={variant.status || 'ACTIVE'} onChange={update('status')}>
+          <select className={cls('status')} value={variant.status || 'ACTIVE'} onChange={update('status')}>
             <option value="ACTIVE">ACTIVE</option>
             <option value="INACTIVE">INACTIVE</option>
           </select>
@@ -359,20 +378,20 @@ function VariantItem({ variant, index, onChange, onRemove, canRemove, onUploadin
           <span style={{ display: 'flex' }}>
             Màu sắc <span className="pm-req">*</span>
           </span>
-          <input value={variant.color || ''} onChange={update('color')} placeholder="Vd: Đen" />
+          <input className={cls('color')} maxLength={100} value={variant.color || ''} onChange={update('color')} placeholder="Vd: Đen" />
         </label>
         <label>
           <span style={{ display: 'flex' }}>
             Mã màu (HEX) <span className="pm-req">*</span>
           </span>
           <div className="pm-color-pick">
-            <input type="color" value={variant.colorHex || '#1c1c1c'} onChange={update('colorHex')} />
-            <input value={variant.colorHex || '#1c1c1c'} onChange={update('colorHex')} placeholder="#1c1c1c" />
+            <input type="color" value={/^#[0-9a-fA-F]{6}$/.test(variant.colorHex || '') ? variant.colorHex : '#1c1c1c'} onChange={update('colorHex')} />
+            <input className={cls('colorHex')} maxLength={7} value={variant.colorHex || '#1c1c1c'} onChange={update('colorHex')} placeholder="#1c1c1c" />
           </div>
         </label>
         <label>
           Chi tiết Switch
-          <input value={variant.switchName || ''} onChange={update('switchName')} placeholder="Vd: Linear Red" />
+          <input className={cls('switchName')} maxLength={100} value={variant.switchName || ''} onChange={update('switchName')} placeholder="Vd: Linear Red" />
         </label>
       </div>
 
@@ -381,17 +400,17 @@ function VariantItem({ variant, index, onChange, onRemove, canRemove, onUploadin
           <span style={{ display: 'flex' }}>
             Giá bán (₫) <span className="pm-req">*</span>
           </span>
-          <input type="number" min="0" value={variant.price ?? ''} onChange={update('price')} placeholder="175000" />
+          <input className={cls('price')} type="number" min="1" max="9999999999999" step="any" value={variant.price ?? ''} onChange={update('price')} placeholder="175000" />
         </label>
         <label>
           Giá gốc (₫)
-          <input type="number" min="0" value={variant.compareAtPrice ?? ''} onChange={update('compareAtPrice')} placeholder="Để trống nếu không có" />
+          <input className={cls('compareAtPrice')} type="number" min="1" max="9999999999999" step="any" value={variant.compareAtPrice ?? ''} onChange={update('compareAtPrice')} placeholder="Để trống nếu không có" />
         </label>
         <label>
           <span style={{ display: 'flex' }}>
             Tồn kho <span className="pm-req">*</span>
           </span>
-          <input type="number" min="0" value={variant.stockQuantity ?? 0} onChange={update('stockQuantity')} placeholder="0" />
+          <input className={cls('stockQuantity')} type="number" min="0" max="2147483647" step="1" value={variant.stockQuantity ?? 0} onChange={update('stockQuantity')} placeholder="0" />
         </label>
       </div>
 
@@ -494,16 +513,33 @@ function ProductDialog({ product, categories, brands, onClose, onSave }) {
   const [saving, setSaving] = useState(false);
   const [uploadingCount, setUploadingCount] = useState(0);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
 
   const handleUploadingChange = useCallback((isUploading) => {
     setUploadingCount((c) => Math.max(0, c + (isUploading ? 1 : -1)));
   }, []);
 
-  const updateForm = (key) => (e) =>
+  const updateForm = (key) => (e) => {
+    setFieldErrors((fe) => {
+      if (!fe[key]) return fe;
+      const next = { ...fe };
+      delete next[key];
+      return next;
+    });
     setForm((f) => ({ ...f, [key]: e.target.value }));
+  };
 
-  const updateVariant = (index, updated) =>
+  const updateVariant = (index, updated) => {
+    setFieldErrors((fe) => {
+      const prefix = `v_${index}_`;
+      const hasKey = Object.keys(fe).some((k) => k.startsWith(prefix));
+      if (!hasKey) return fe;
+      const next = { ...fe };
+      Object.keys(next).forEach((k) => { if (k.startsWith(prefix)) delete next[k]; });
+      return next;
+    });
     setVariants((vs) => vs.map((v, i) => (i === index ? updated : v)));
+  };
 
   const addVariant = () =>
     setVariants((vs) => [
@@ -535,36 +571,92 @@ function ProductDialog({ product, categories, brands, onClose, onSave }) {
   const submit = async (e) => {
     e.preventDefault();
     setError('');
+    const errs = {};
+    const messages = [];
+    const addErr = (key, msg) => {
+      errs[key] = true;
+      if (!messages.includes(msg)) messages.push(msg);
+    };
 
-    if (!form.name.trim()) {
-      setError('Vui lòng nhập tên sản phẩm.');
-      return;
+    const name = form.name.trim();
+    if (name.length < 2 || name.length > 255) {
+      addErr('name', 'Tên sản phẩm phải từ 2 đến 255 ký tự và không chỉ chứa khoảng trắng.');
     }
-    if (!form.slug.trim()) {
-      setError('Vui lòng nhập slug sản phẩm.');
-      return;
+    const slug = form.slug.trim();
+    if (slug.length < 2 || slug.length > 280 || !/^[a-z0-9-]+$/.test(slug)) {
+      addErr('slug', 'Slug phải từ 2 đến 280 ký tự và chỉ chứa a-z, 0-9, -.');
     }
     if (!form.categoryId) {
-      setError('Vui lòng chọn danh mục sản phẩm.');
-      return;
+      addErr('categoryId', 'Vui lòng chọn danh mục sản phẩm.');
     }
+    if (form.badge.trim().length > 500) {
+      addErr('badge', 'Badge sản phẩm tối đa 500 ký tự.');
+    }
+    if (!['ACTIVE', 'INACTIVE'].includes(form.status)) {
+      addErr('status', 'Trạng thái sản phẩm chỉ được chọn ACTIVE hoặc INACTIVE.');
+    }
+
     if (variants.length === 0) {
-      setError('Cần ít nhất một phiên bản sản phẩm.');
-      return;
-    }
-    if (variants.some((v) => !v.sku.trim() || !v.color.trim() || v.price === '' || Number(v.price) < 0)) {
-      setError('Mỗi phiên bản cần có SKU, màu sắc và giá bán hợp lệ.');
-      return;
+      messages.push('Cần ít nhất một phiên bản sản phẩm.');
     }
 
     const skuSet = new Set();
-    for (const v of variants) {
-      const s = v.sku.trim().toUpperCase();
-      if (skuSet.has(s)) {
-        setError(`Mã SKU "${v.sku}" bị trùng giữa các phiên bản.`);
-        return;
+    variants.forEach((v, idx) => {
+      const sku = (v.sku || '').trim();
+      if (sku.length < 2 || sku.length > 80 || !/^[A-Za-z0-9_-]+$/.test(sku)) {
+        addErr(`v_${idx}_sku`, 'SKU phải từ 2 đến 80 ký tự và chỉ chứa A-Z, a-z, 0-9, -, _.');
+      } else {
+        const upperSku = sku.toUpperCase();
+        if (skuSet.has(upperSku)) {
+          addErr(`v_${idx}_sku`, `Mã SKU "${sku}" bị trùng giữa các phiên bản.`);
+        }
+        skuSet.add(upperSku);
       }
-      skuSet.add(s);
+
+      if ((v.name || '').trim().length > 255) {
+        addErr(`v_${idx}_name`, 'Tên phiên bản tối đa 255 ký tự.');
+      }
+      if (!['ACTIVE', 'INACTIVE'].includes(v.status || 'ACTIVE')) {
+        addErr(`v_${idx}_status`, 'Trạng thái phiên bản chỉ được chọn ACTIVE hoặc INACTIVE.');
+      }
+
+      const color = (v.color || '').trim();
+      if (color.length < 1 || color.length > 100) {
+        addErr(`v_${idx}_color`, 'Tên màu sắc phải từ 1 đến 100 ký tự.');
+      }
+
+      const colorHex = (v.colorHex || '').trim();
+      if (!/^#[0-9a-fA-F]{6}$/.test(colorHex)) {
+        addErr(`v_${idx}_colorHex`, 'Mã màu HEX phải đúng định dạng #RRGGBB.');
+      }
+
+      if ((v.switchName || '').trim().length > 100) {
+        addErr(`v_${idx}_switchName`, 'Chi tiết switch tối đa 100 ký tự.');
+      }
+
+      const price = Number(v.price);
+      if (v.price === '' || v.price == null || Number.isNaN(price) || price <= 0 || price > 9999999999999) {
+        addErr(`v_${idx}_price`, 'Giá bán phải là số lớn hơn 0 và tối đa 9,999,999,999,999.');
+      }
+
+      if (v.compareAtPrice !== '' && v.compareAtPrice != null) {
+        const cmp = Number(v.compareAtPrice);
+        if (Number.isNaN(cmp) || cmp <= 0 || cmp > 9999999999999 || (!Number.isNaN(price) && cmp < price)) {
+          addErr(`v_${idx}_compareAtPrice`, 'Giá gốc phải > 0, ≥ giá bán và tối đa 9,999,999,999,999.');
+        }
+      }
+
+      const stockStr = String(v.stockQuantity ?? '').trim();
+      const stock = Number(stockStr);
+      if (stockStr === '' || !Number.isInteger(stock) || stock < 0 || stock > 2147483647) {
+        addErr(`v_${idx}_stockQuantity`, 'Tồn kho phải là số nguyên từ 0 đến 2,147,483,647.');
+      }
+    });
+
+    if (Object.keys(errs).length > 0 || messages.length > 0) {
+      setFieldErrors(errs);
+      setError(messages[0] || 'Vui lòng kiểm tra lại các trường đánh dấu đỏ.');
+      return;
     }
 
     if (uploadingCount > 0) {
@@ -662,7 +754,7 @@ function ProductDialog({ product, categories, brands, onClose, onSave }) {
 
   return (
     <div className="pm-modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget && !saving) onClose(); }}>
-      <form className="pm-dialog pm-dialog-wide" onSubmit={submit} aria-labelledby="pm-dialog-title">
+      <form className="pm-dialog pm-dialog-wide" onSubmit={submit} noValidate aria-labelledby="pm-dialog-title">
         <div className="pm-dialog-heading">
           <h2 id="pm-dialog-title">{isEdit ? `Chỉnh sửa: ${product.name}` : 'Thêm sản phẩm mới'}</h2>
           <button type="button" className="pm-icon-button" onClick={onClose} disabled={saving} aria-label="Đóng">
@@ -681,8 +773,10 @@ function ProductDialog({ product, categories, brands, onClose, onSave }) {
                   Tên sản phẩm <span className="pm-req">*</span>
                 </span>
                 <input
+                  className={fieldErrors.name ? 'pm-input-invalid' : undefined}
                   required
                   autoFocus
+                  maxLength={255}
                   value={form.name}
                   onChange={updateForm('name')}
                   onBlur={handleNameBlur}
@@ -695,7 +789,9 @@ function ProductDialog({ product, categories, brands, onClose, onSave }) {
                   Đường dẫn (slug) <span className="pm-req">*</span>
                 </span>
                 <input
+                  className={fieldErrors.slug ? 'pm-input-invalid' : undefined}
                   required
+                  maxLength={280}
                   value={form.slug}
                   onChange={updateForm('slug')}
                   placeholder="thread-magnetic-switch"
@@ -716,7 +812,7 @@ function ProductDialog({ product, categories, brands, onClose, onSave }) {
                   <span style={{ display: 'flex' }}>
                     Danh mục <span className="pm-req">*</span>
                   </span>
-                  <select value={form.categoryId} onChange={updateForm('categoryId')} required>
+                  <select className={fieldErrors.categoryId ? 'pm-input-invalid' : undefined} value={form.categoryId} onChange={updateForm('categoryId')} required>
                     <option value="">— Chọn danh mục —</option>
                     {categories.map((c) => (
                       <option key={c.id} value={c.id}>{c.name}</option>
@@ -807,6 +903,8 @@ function ProductDialog({ product, categories, brands, onClose, onSave }) {
                 <label>
                   Badge sản phẩm
                   <input
+                    className={fieldErrors.badge ? 'pm-input-invalid' : undefined}
+                    maxLength={500}
                     list="pm-badge-suggestions"
                     value={form.badge}
                     onChange={updateForm('badge')}
@@ -820,7 +918,7 @@ function ProductDialog({ product, categories, brands, onClose, onSave }) {
                 </label>
                 <label>
                   Trạng thái hiển thị
-                  <select value={form.status} onChange={updateForm('status')}>
+                  <select className={fieldErrors.status ? 'pm-input-invalid' : undefined} value={form.status} onChange={updateForm('status')}>
                     <option value="ACTIVE">Đang hiển thị (ACTIVE)</option>
                     <option value="INACTIVE">Ngừng bán (INACTIVE)</option>
                   </select>
@@ -854,6 +952,7 @@ function ProductDialog({ product, categories, brands, onClose, onSave }) {
                     onRemove={removeVariant}
                     canRemove={variants.length > 1}
                     onUploadingChange={handleUploadingChange}
+                    errors={fieldErrors}
                   />
                 ))}
               </div>

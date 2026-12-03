@@ -154,6 +154,11 @@
   cursor: not-allowed;
 }
 
+.promo-input-invalid {
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.18) !important;
+}
+
 .promo-form-group select option {
   background: #111;
   color: #f5f5f2;

@@ -19,18 +19,65 @@ const slugify = (value) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, ''
 
 function CategoryDialog({ category, onClose, onSave }) {
   const [form, setForm] = useState(category || { name: '', description: '', slug: '', products: 0, published: true });
-  const update = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [error, setError] = useState('');
+
+  const clearErr = (key) => {
+    setFieldErrors((fe) => {
+      if (!fe[key]) return fe;
+      const next = { ...fe };
+      delete next[key];
+      return next;
+    });
+  };
+
+  const update = (key) => (event) => {
+    setError('');
+    clearErr(key);
+    setForm((current) => ({ ...current, [key]: event.target.value }));
+  };
+
   const submit = (event) => {
     event.preventDefault();
-    onSave({ ...form, name: form.name.trim(), description: form.description.trim(), slug: (form.slug || slugify(form.name)).trim() });
+    setError('');
+    const errs = {};
+    const messages = [];
+    const addErr = (key, msg) => {
+      errs[key] = true;
+      if (!messages.includes(msg)) messages.push(msg);
+    };
+
+    const name = form.name.trim();
+    if (name.length < 2 || name.length > 120) {
+      addErr('name', 'Tên danh mục phải từ 2 đến 120 ký tự và không chỉ chứa khoảng trắng.');
+    }
+
+    const slug = (form.slug || slugify(form.name)).trim();
+    if (slug.length < 2 || slug.length > 150 || !/^[a-z0-9-]+$/.test(slug)) {
+      addErr('slug', 'Slug phải từ 2 đến 150 ký tự và chỉ chứa a-z, 0-9, -.');
+    }
+
+    const description = form.description.trim();
+    if (description.length > 500) {
+      addErr('description', 'Mô tả danh mục tối đa 500 ký tự.');
+    }
+
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      setError(messages[0]);
+      return;
+    }
+
+    onSave({ ...form, name, description, slug });
   };
 
   return <div className="cm-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-    <form className="cm-dialog" onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="cm-dialog-title">
+    <form className="cm-dialog" onSubmit={submit} noValidate role="dialog" aria-modal="true" aria-labelledby="cm-dialog-title">
       <div className="cm-dialog-heading"><h2 id="cm-dialog-title">{category ? 'Chỉnh sửa danh mục' : 'Thêm danh mục'}</h2><button type="button" className="cm-icon-button" onClick={onClose} aria-label="Đóng"><IconX size={18} /></button></div>
-      <label>Tên danh mục<input required autoFocus maxLength={80} value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value, slug: current.slug === slugify(current.name) || !current.slug ? slugify(event.target.value) : current.slug }))} placeholder="Ví dụ: Bàn phím cơ" /></label>
-      <label>Slug<input required maxLength={100} value={form.slug} onChange={update('slug')} placeholder="ban-phim-co" /></label>
-      <label>Mô tả<textarea rows="3" maxLength={180} value={form.description} onChange={update('description')} placeholder="Mô tả ngắn về danh mục" /></label>
+      <label>Tên danh mục<input className={fieldErrors.name ? 'cm-input-invalid' : undefined} required autoFocus maxLength={120} value={form.name} onChange={(event) => { setError(''); clearErr('name'); clearErr('slug'); setForm((current) => ({ ...current, name: event.target.value, slug: current.slug === slugify(current.name) || !current.slug ? slugify(event.target.value) : current.slug })); }} placeholder="Ví dụ: Bàn phím cơ" /></label>
+      <label>Slug<input className={fieldErrors.slug ? 'cm-input-invalid' : undefined} required maxLength={150} value={form.slug} onChange={update('slug')} placeholder="ban-phim-co" /></label>
+      <label>Mô tả<textarea className={fieldErrors.description ? 'cm-input-invalid' : undefined} rows="3" maxLength={500} value={form.description} onChange={update('description')} placeholder="Mô tả ngắn về danh mục" /></label>
+      {error && <p className="cm-dialog-error">{error}</p>}
       <div className="cm-dialog-actions"><button type="button" className="cm-button secondary" onClick={onClose}>Hủy</button><button className="cm-button primary" type="submit">{category ? 'Lưu thay đổi' : 'Thêm danh mục'}</button></div>
     </form>
   </div>;
