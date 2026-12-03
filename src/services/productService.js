@@ -277,28 +277,20 @@ export const productService = {
    * GET /api/products/semantic-search?query=...&maxPrice=...
    * Trả tối đa 5 sản phẩm còn hàng, đang hoạt động
    */
-  async semanticSearch({ query, maxPrice } = {}) {
+  async semanticSearch({ query, filters = {} } = {}) {
     const trimmedQuery = String(query ?? "").trim();
     if (!trimmedQuery) {
-      return {
-        products: [],
-        message: "",
-        isLive: true,
-      };
+      return { products: [], message: "", isLive: true };
     }
 
     try {
       const params = { query: trimmedQuery };
-      if (maxPrice !== undefined && maxPrice !== null && maxPrice !== "") {
-        const numericMaxPrice = Number(maxPrice);
-        if (Number.isFinite(numericMaxPrice) && numericMaxPrice >= 0) {
-          params.maxPrice = numericMaxPrice;
-        }
+      for (const key of ["categoryId", "minPrice", "maxPrice", "layout", "connectionType", "switchType"]) {
+        const value = filters[key];
+        if (value !== undefined && value !== null && value !== "") params[key] = value;
       }
 
-      const response = await api.get("/api/products/semantic-search", {
-        params,
-      });
+      const response = await api.get("/api/products/semantic-search", { params });
 
       const rawList = Array.isArray(response.data?.data)
         ? response.data.data
