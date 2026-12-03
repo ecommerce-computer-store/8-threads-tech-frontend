@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import Navbar from "../components/common/Navbar";
-import Footer from "../components/landing/Footer";
+import CartFooter from "../components/cart/CartFooter";
 import OrderDetailIntro from "../components/order/OrderDetailIntro";
 import OrderDetailMain from "../components/order/OrderDetailMain";
 import { userService } from "../services/userService";
 import { orderService } from "../services/orderService";
+import { paymentService } from "../services/paymentService";
 import { useCart } from "../hooks/useCart";
 
 export default function OrderDetailPage() {
@@ -65,8 +66,19 @@ export default function OrderDetailPage() {
     setOrder(fresh);
   };
 
+  // Đơn VNPAY/MoMo chưa trả (hoặc vừa thất bại): BE vô hiệu link cũ, tạo link mới rồi chuyển hướng
+  const handlePay = async () => {
+    await paymentService.redirectToGateway(order.orderCode);
+  };
+
   const handleCancel = async (reason) => {
     await orderService.cancelOrder(order.orderCode, reason);
+    await reloadOrder();
+  };
+
+  // Khách xác nhận đã nhận hàng -> mở đánh giá / đổi trả
+  const handleConfirmReceived = async () => {
+    await orderService.confirmReceived(order.orderCode);
     await reloadOrder();
   };
 
@@ -92,11 +104,11 @@ export default function OrderDetailPage() {
             </button>
           </div>
         ) : (
-          <OrderDetailMain order={order} onCancel={handleCancel} onReloadOrder={reloadOrder} />
+          <OrderDetailMain order={order} onCancel={handleCancel} onPay={handlePay} onConfirmReceived={handleConfirmReceived} onReloadOrder={reloadOrder} />
         )}
       </main>
 
-      <Footer />
+      <CartFooter />
     </div>
   );
 }
