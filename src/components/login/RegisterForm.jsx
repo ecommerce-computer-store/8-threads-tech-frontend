@@ -2,29 +2,56 @@ import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { IconArrowUpRight, IconEye, IconEyeOff, IconLock, IconMail, IconUser } from "@tabler/icons-react";
 import { authService } from "../../services/authService";
+import { validateEmail, validatePassword, validatePersonName } from "../../utils/validation";
 
 export default function RegisterForm({ notice, onNotice }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [agreedTerms, setAgreedTerms] = useState(false);
+  const [errors, setErrors] = useState({});
   const navigate = useNavigate();
+
+  const validateField = (name, value, formEl) => {
+    if (name === "name") return validatePersonName(value, "Họ và tên");
+    if (name === "email") return validateEmail(value);
+    if (name === "password") return validatePassword(value);
+    if (name === "passwordConfirmation") {
+      if (!value) return "Vui lòng nhập lại mật khẩu.";
+      const pwd = formEl ? new FormData(formEl).get("password") : "";
+      return value !== pwd ? "Mật khẩu nhập lại chưa khớp." : "";
+    }
+    return "";
+  };
+
+  const handleBlur = (event) => {
+    const { name, value, form } = event.target;
+    setErrors((prev) => ({ ...prev, [name]: validateField(name, value, form) }));
+  };
+
+  const clearErr = (name) => {
+    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: "" }));
+  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
+    const formEl = event.currentTarget;
+    const formData = new FormData(formEl);
     const fullName = formData.get("name")?.trim();
     const email = formData.get("email")?.trim();
     const password = formData.get("password");
     const passwordConfirmation = formData.get("passwordConfirmation");
 
-    if (password !== passwordConfirmation) {
-      onNotice("Mật khẩu nhập lại chưa khớp.");
-      return;
-    }
-
-    if (password.length < 8) {
-      onNotice("Mật khẩu phải có ít nhất 8 ký tự.");
+    const nextErrors = {
+      name: validateField("name", fullName, formEl),
+      email: validateField("email", email, formEl),
+      password: validateField("password", password, formEl),
+      passwordConfirmation: validateField("passwordConfirmation", passwordConfirmation, formEl),
+    };
+    setErrors(nextErrors);
+    const firstErr = Object.values(nextErrors).find(Boolean);
+    if (firstErr) {
+      onNotice(firstErr);
       return;
     }
 
@@ -61,10 +88,10 @@ export default function RegisterForm({ notice, onNotice }) {
         <p data-node-id="3:664">Chào mừng bạn trở lại. Hãy tiếp tục nhịp gõ của riêng mình.</p>
       </div>
       
-      <form className="login-form register-form" onSubmit={handleSubmit} data-node-id="3:665">
+      <form className="login-form register-form" onSubmit={handleSubmit} noValidate data-node-id="3:665">
         <div className="login-field" data-node-id="3:666">
           <label htmlFor="register-name" data-node-id="3:667">Họ và tên</label>
-          <div className="login-input-wrap" data-node-id="3:668">
+          <div className={`login-input-wrap${errors.name ? " tt-field-invalid" : ""}`} data-node-id="3:668">
             <IconUser size={17} aria-hidden="true" data-node-id="3:669" />
             <input 
               id="register-name" 
@@ -72,15 +99,19 @@ export default function RegisterForm({ notice, onNotice }) {
               type="text" 
               autoComplete="name" 
               placeholder="Nhập họ và tên" 
+              maxLength={150}
+              onBlur={handleBlur}
+              onChange={() => clearErr("name")}
               required 
               data-node-id="3:671" 
             />
           </div>
+          {errors.name && <span className="tt-field-error">{errors.name}</span>}
         </div>
         
         <div className="login-field" data-node-id="3:672">
           <label htmlFor="register-email" data-node-id="3:673">Email</label>
-          <div className="login-input-wrap" data-node-id="3:674">
+          <div className={`login-input-wrap${errors.email ? " tt-field-invalid" : ""}`} data-node-id="3:674">
             <IconMail size={17} aria-hidden="true" data-node-id="3:675" />
             <input 
               id="register-email" 
@@ -88,15 +119,19 @@ export default function RegisterForm({ notice, onNotice }) {
               type="email" 
               autoComplete="email" 
               placeholder="Nhập địa chỉ email của bạn" 
+              maxLength={190}
+              onBlur={handleBlur}
+              onChange={() => clearErr("email")}
               required 
               data-node-id="3:677" 
             />
           </div>
+          {errors.email && <span className="tt-field-error">{errors.email}</span>}
         </div>
         
         <div className="login-field" data-node-id="3:678">
           <label htmlFor="register-password" data-node-id="3:679">Mật khẩu</label>
-          <div className="login-input-wrap" data-node-id="3:680">
+          <div className={`login-input-wrap${errors.password ? " tt-field-invalid" : ""}`} data-node-id="3:680">
             <IconLock size={17} aria-hidden="true" data-node-id="3:681" />
             <input 
               id="register-password" 
@@ -105,6 +140,8 @@ export default function RegisterForm({ notice, onNotice }) {
               autoComplete="new-password" 
               minLength={8} 
               placeholder="Nhập mật khẩu" 
+              onBlur={handleBlur}
+              onChange={() => clearErr("password")}
               required 
               data-node-id="3:683" 
             />
@@ -118,11 +155,12 @@ export default function RegisterForm({ notice, onNotice }) {
               {showPassword ? <IconEyeOff size={17} /> : <IconEye size={17} />}
             </button>
           </div>
+          {errors.password && <span className="tt-field-error">{errors.password}</span>}
         </div>
         
         <div className="login-field" data-node-id="3:686">
           <label htmlFor="register-password-confirmation" data-node-id="3:687">Nhập lại mật khẩu</label>
-          <div className="login-input-wrap" data-node-id="3:688">
+          <div className={`login-input-wrap${errors.passwordConfirmation ? " tt-field-invalid" : ""}`} data-node-id="3:688">
             <IconLock size={17} aria-hidden="true" data-node-id="3:689" />
             <input 
               id="register-password-confirmation" 
@@ -131,6 +169,8 @@ export default function RegisterForm({ notice, onNotice }) {
               autoComplete="new-password" 
               minLength={8} 
               placeholder="Nhập mật khẩu" 
+              onBlur={handleBlur}
+              onChange={() => clearErr("passwordConfirmation")}
               required 
               data-node-id="3:691" 
             />
@@ -144,6 +184,7 @@ export default function RegisterForm({ notice, onNotice }) {
               {showConfirmation ? <IconEyeOff size={17} /> : <IconEye size={17} />}
             </button>
           </div>
+          {errors.passwordConfirmation && <span className="tt-field-error">{errors.passwordConfirmation}</span>}
         </div>
         
         <button className="login-submit" type="submit" disabled={isLoading} data-node-id="3:694">

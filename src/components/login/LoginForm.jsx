@@ -10,12 +10,29 @@ import {
 } from "@tabler/icons-react";
 import { authService } from "../../services/authService";
 import { GoogleLogin } from "@react-oauth/google";
+import { validateEmail } from "../../utils/validation";
 
 export default function LoginForm({ notice, onNotice }) {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [unverifiedEmail, setUnverifiedEmail] = useState("");
   const [lockInfo, setLockInfo] = useState(null); // { reason, supportEmail }
+  const [errors, setErrors] = useState({});
+
+  const validateField = (name, value) => {
+    if (name === "email") return validateEmail(value);
+    if (name === "password") return !value ? "Vui lòng nhập mật khẩu." : "";
+    return "";
+  };
+
+  const handleBlur = (event) => {
+    const { name, value } = event.target;
+    setErrors((prev) => ({ ...prev, [name]: validateField(name, value) }));
+  };
+
+  const clearErr = (name) => {
+    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: "" }));
+  };
 
   const navigate = useNavigate();
 
@@ -67,6 +84,17 @@ export default function LoginForm({ notice, onNotice }) {
     const formData = new FormData(event.currentTarget);
     const email = formData.get("email");
     const password = formData.get("password");
+
+    const nextErrors = {
+      email: validateField("email", email),
+      password: validateField("password", password),
+    };
+    setErrors(nextErrors);
+    const firstErr = Object.values(nextErrors).find(Boolean);
+    if (firstErr) {
+      onNotice(firstErr);
+      return;
+    }
 
     setIsLoading(true);
     onNotice("");
@@ -164,6 +192,7 @@ export default function LoginForm({ notice, onNotice }) {
       <form
         className="login-form"
         onSubmit={handleSubmit}
+        noValidate
         data-node-id="3:597"
       >
         <div className="login-field" data-node-id="3:598">
@@ -171,7 +200,7 @@ export default function LoginForm({ notice, onNotice }) {
             Email
           </label>
 
-          <div className="login-input-wrap" data-node-id="3:600">
+          <div className={`login-input-wrap${errors.email ? " tt-field-invalid" : ""}`} data-node-id="3:600">
             <IconMail size={17} aria-hidden="true" />
 
             <input
@@ -180,10 +209,13 @@ export default function LoginForm({ notice, onNotice }) {
               type="email"
               autoComplete="email"
               placeholder="Nhập địa chỉ email của bạn"
+              onBlur={handleBlur}
+              onChange={() => clearErr("email")}
               required
               data-node-id="3:603"
             />
           </div>
+          {errors.email && <span className="tt-field-error">{errors.email}</span>}
         </div>
 
         <div className="login-field" data-node-id="3:604">
@@ -191,7 +223,7 @@ export default function LoginForm({ notice, onNotice }) {
             Mật khẩu
           </label>
 
-          <div className="login-input-wrap" data-node-id="3:606">
+          <div className={`login-input-wrap${errors.password ? " tt-field-invalid" : ""}`} data-node-id="3:606">
             <IconLock size={17} aria-hidden="true" />
 
             <input
@@ -200,6 +232,8 @@ export default function LoginForm({ notice, onNotice }) {
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
               placeholder="Nhập mật khẩu"
+              onBlur={handleBlur}
+              onChange={() => clearErr("password")}
               required
               data-node-id="3:609"
             />
@@ -222,6 +256,7 @@ export default function LoginForm({ notice, onNotice }) {
               )}
             </button>
           </div>
+          {errors.password && <span className="tt-field-error">{errors.password}</span>}
         </div>
 
         <div className="login-options" data-node-id="3:612">
