@@ -16,7 +16,7 @@ function createDefaultSettings() {
     notifyDailyReport: false,
     dailyReportTime: '22:00',
     notifySuspiciousAudit: true,
-    notifyAuditLogs: false,
+    notifyAuditLogs: true,
     recipients: [{ type: 'EMAIL', target: adminEmail, enabled: true }],
   };
 }
