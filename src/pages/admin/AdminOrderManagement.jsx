@@ -503,7 +503,6 @@ export default function AdminOrderManagement() {
                 { label: 'Tổng đơn', value: totalElements, note: 'Theo bộ lọc hiện tại', Icon: IconShoppingBag },
                 { label: 'Chờ xác nhận', value: orders.filter((item) => item.status === "PENDING").length, note: 'Cần xử lý sớm', Icon: IconClockHour3, alert: true },
                 { label: 'Đang giao', value: orders.filter((item) => item.status === "SHIPPING").length, note: 'Đã bàn giao vận chuyển', Icon: IconTruck },
-                { label: 'Doanh thu', value: formatMoney(totalPaid), note: 'Từ đơn đã thanh toán', Icon: IconWallet },
               ].map(({ label, value, note, Icon, alert }) => (
                 <article className="om-stat" key={label}>
                   <div className="om-stat-label"><span>{label}</span><Icon size={17} stroke={1.5} /></div>

@@ -1,4 +1,3 @@
-
 import {
     Fragment,
     useCallback,
@@ -614,7 +613,8 @@ export default function AdminExchangeManagement() {
             () =>
                 adminAfterSalesExchangeService.completeExchange(
                     selectedRequest.id,
-                    { outboundTrackingCode: outboundTrackingCode.trim() }
+                    // Service tự bọc thành { outboundTrackingCode }: chỉ truyền chuỗi
+                    outboundTrackingCode.trim()
                 ),
             "Đã hoàn tất yêu cầu đổi hàng."
         );
