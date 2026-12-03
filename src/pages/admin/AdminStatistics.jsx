@@ -18,6 +18,7 @@ import {
   IconShoppingBag,
   IconTrendingDown,
   IconTrendingUp,
+  IconTruck,
   IconWallet,
 } from '@tabler/icons-react';
 import AdminSidebar from '../../components/admin/AdminSidebar.jsx';
@@ -801,12 +802,12 @@ export default function AdminStatistics() {
       [`Kỳ báo cáo: ${formatFullDate(data.fromDate)} - ${formatFullDate(data.toDate)}`],
       [],
       ['CHỈ SỐ TỔNG QUAN', 'Giá trị', 'Kỳ trước', 'Thay đổi (%)'],
-      ['Doanh thu thuần', data.netRevenue?.value ?? 0, data.netRevenue?.previous ?? 0, data.netRevenue?.changePercent ?? '—'],
-      ['Doanh thu gộp', data.grossRevenue?.value ?? 0, data.grossRevenue?.previous ?? 0, data.grossRevenue?.changePercent ?? '—'],
-      ['Tổng tiền đã hoàn', data.refundedAmount?.value ?? 0, data.refundedAmount?.previous ?? 0, data.refundedAmount?.changePercent ?? '—'],
-      ['Đơn hàng hợp lệ', data.completedOrders?.value ?? 0, data.completedOrders?.previous ?? 0, data.completedOrders?.changePercent ?? '—'],
-      ['Sản phẩm đã bán', data.itemsSold?.value ?? 0, data.itemsSold?.previous ?? 0, data.itemsSold?.changePercent ?? '—'],
-      ['Giá trị đơn TB', data.averageOrderValue?.value ?? 0, data.averageOrderValue?.previous ?? 0, data.averageOrderValue?.changePercent ?? '—'],
+      ['Doanh thu tổng (không phí vận chuyển)', data.totalRevenueExclShipping?.value ?? 0, data.totalRevenueExclShipping?.previous ?? 0, data.totalRevenueExclShipping?.changePercent ?? '—'],
+      ['Tổng phí vận chuyển', data.totalShippingFee?.value ?? 0, data.totalShippingFee?.previous ?? 0, data.totalShippingFee?.changePercent ?? '—'],
+      ['Số sản phẩm đã bán', data.itemsSold?.value ?? 0, data.itemsSold?.previous ?? 0, data.itemsSold?.changePercent ?? '—'],
+      ['Số tiền hoàn trả', data.refundedAmount?.value ?? 0, data.refundedAmount?.previous ?? 0, data.refundedAmount?.changePercent ?? '—'],
+      ['Chênh lệch đổi trả', data.exchangePriceDifference?.value ?? 0, data.exchangePriceDifference?.previous ?? 0, data.exchangePriceDifference?.changePercent ?? '—'],
+      ['Số đơn hàng hoàn trả', data.returnedOrderCount?.value ?? 0, data.returnedOrderCount?.previous ?? 0, data.returnedOrderCount?.changePercent ?? '—'],
       [],
       ['CHÍNH SÁCH ĐỔI TRẢ & HOÀN TIỀN'],
       ['Tổng yêu cầu hậu mãi', data.afterSales?.totalRequests ?? 0],
@@ -937,21 +938,28 @@ export default function AdminStatistics() {
                 <>
                   <section className="stats-metrics stats-metrics-6" aria-label="Chỉ số kinh doanh">
                     <MetricCard
-                      label="Doanh thu thuần"
-                      value={formatMoney(data.netRevenue?.value)}
-                      metric={data.netRevenue}
+                      label="Doanh thu tổng (không phí vận chuyển)"
+                      value={formatMoney(data.totalRevenueExclShipping?.value)}
+                      metric={data.totalRevenueExclShipping}
                       icon={IconWallet}
-                      definition={METRIC_DEFINITIONS.netRevenue}
+                      definition={METRIC_DEFINITIONS.totalRevenueExclShipping}
                     />
                     <MetricCard
-                      label="Doanh thu gộp"
-                      value={formatMoney(data.grossRevenue?.value)}
-                      metric={data.grossRevenue}
-                      icon={IconTrendingUp}
-                      definition={METRIC_DEFINITIONS.grossRevenue}
+                      label="Tổng phí vận chuyển"
+                      value={formatMoney(data.totalShippingFee?.value)}
+                      metric={data.totalShippingFee}
+                      icon={IconTruck}
+                      definition={METRIC_DEFINITIONS.totalShippingFee}
                     />
                     <MetricCard
-                      label="Tiền đã hoàn"
+                      label="Số sản phẩm đã bán"
+                      value={formatNumber(data.itemsSold?.value)}
+                      metric={data.itemsSold}
+                      icon={IconPackage}
+                      definition={METRIC_DEFINITIONS.itemsSold}
+                    />
+                    <MetricCard
+                      label="Số tiền hoàn trả"
                       value={formatMoney(data.refundedAmount?.value)}
                       metric={data.refundedAmount}
                       icon={IconReceiptRefund}
@@ -959,25 +967,24 @@ export default function AdminStatistics() {
                       invertTrend
                     />
                     <MetricCard
-                      label="Đơn hàng hợp lệ"
-                      value={formatNumber(data.completedOrders?.value)}
-                      metric={data.completedOrders}
+                      label="Chênh lệch đổi trả"
+                      value={(() => {
+                        const diff = Number(data.exchangePriceDifference?.value ?? 0);
+                        if (diff > 0) return `+${formatMoney(diff)}`;
+                        if (diff < 0) return `−${formatMoney(Math.abs(diff))}`;
+                        return formatMoney(0);
+                      })()}
+                      metric={data.exchangePriceDifference}
+                      icon={IconArrowsExchange}
+                      definition={METRIC_DEFINITIONS.exchangePriceDifference}
+                    />
+                    <MetricCard
+                      label="Số đơn hàng hoàn trả"
+                      value={formatNumber(data.returnedOrderCount?.value)}
+                      metric={data.returnedOrderCount}
                       icon={IconShoppingBag}
-                      definition={METRIC_DEFINITIONS.completedOrders}
-                    />
-                    <MetricCard
-                      label="Sản phẩm đã bán"
-                      value={formatNumber(data.itemsSold?.value)}
-                      metric={data.itemsSold}
-                      icon={IconPackage}
-                      definition={METRIC_DEFINITIONS.itemsSold}
-                    />
-                    <MetricCard
-                      label="Giá trị đơn TB"
-                      value={formatMoney(data.averageOrderValue?.value)}
-                      metric={data.averageOrderValue}
-                      icon={IconReceipt}
-                      definition={METRIC_DEFINITIONS.averageOrderValue}
+                      definition={METRIC_DEFINITIONS.returnedOrderCount}
+                      invertTrend
                     />
                   </section>
 

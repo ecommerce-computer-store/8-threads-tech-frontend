@@ -51,8 +51,12 @@ export function niceCountStep(raw) {
 export const METRIC_DEFINITIONS = {
   netRevenue: 'Doanh thu gộp − Tiền đã hoàn thành công',
   grossRevenue: 'Tiền hàng − Giảm giá + Phí ship (đơn hợp lệ)',
+  totalRevenueExclShipping: 'Tiền hàng − Giảm giá (không gồm phí ship, trừ chờ xác nhận & chờ thanh toán)',
+  totalShippingFee: 'Tổng phí vận chuyển của các đơn hợp lệ',
   refundedAmount: 'Tổng các phiếu hoàn tiền thành công',
-  completedOrders: 'Đơn đã đặt, trừ đơn hủy & chờ thanh toán online',
+  exchangePriceDifference: 'Tổng chênh lệch giá từ các phiếu đổi hàng',
+  returnedOrderCount: 'Số đơn hàng có yêu cầu trả hàng hợp lệ',
+  completedOrders: 'Đơn đã xác nhận trở lên (trừ chờ xác nhận, chờ thanh toán & đã hủy)',
   itemsSold: 'Tổng số lượng sản phẩm trong đơn hợp lệ',
   averageOrderValue: 'Doanh thu gộp ÷ Số đơn hợp lệ',
 };
